@@ -1,0 +1,11 @@
+@LauraStore_HostAddress = http://localhost:5077
+
+GET {{LauraStore_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{LauraStore_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
