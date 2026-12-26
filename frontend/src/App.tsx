@@ -1,33 +1,15 @@
-import { useEffect, useState } from 'react';
-
-type Pronostico = {
-  date: string;
-  temperatureC: number;
-  summary: string;
-};
-
 function App() {
-  const [datos, setDatos] = useState<Pronostico[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch(`${import.meta.env.VITE_API_URL}/weatherforecast`)
-      .then((r) => r.json())
-      .then(setDatos)
-      .catch(() => setError('No se pudo conectar con la API'));
-  }, []);
-
-  if (error) return <p>{error}</p>;
-
   return (
-    <ul>
-      {datos.map((d) => (
-        <li key={d.date}>
-          {d.date}: {d.temperatureC} °C ({d.summary})
-        </li>
-      ))}
-    </ul>
-  );
+    <main className="min-h-screen bg-marfil p-6 text-negro-calido">
+      <h1 className="text-3xl font-semibold">LAURA'S STORE</h1>
+      <p className="mt-1 text-taupe">
+        Ropa · Calzado · Gorras · Accesorios
+      </p>
+      <div className="mt-6 rounded-xl bg-arena p-4">
+        <span className="text-dorado">Paleta cargada</span>
+      </div>
+    </main>
+  )
 }
 
-export default App;
+export default App
