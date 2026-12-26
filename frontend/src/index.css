@@ -6,8 +6,19 @@
   --color-arena: #E7D9C2;
   --color-taupe: #6E6355;
   --color-dorado: #B49A5A;
+  --font-titulo: 'Playfair Display Variable', serif;
+  --font-texto: 'Inter Variable', sans-serif;
 }
 
+body {
+  background-color: var(--color-marfil);
+  color: var(--color-negro-calido);
+  font-family: var(--font-texto);
+}
+
+html {
+  scroll-behavior: smooth;
+}
 :root {
   --text: #6b6375;
   --text-h: #08060d;

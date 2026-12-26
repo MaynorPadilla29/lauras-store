@@ -1,0 +1,1 @@
+export default function Acceso() { return <h1>Acceso</h1> }
