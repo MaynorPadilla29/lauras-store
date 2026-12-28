@@ -8,7 +8,7 @@ export default function Hero() {
         <h1 className="mt-4 font-titulo text-4xl leading-tight md:text-5xl">
           Piezas escogidas para toda la familia
         </h1>
-        <div className="mx-auto my-6 h-px w-16 bg-dorado" />
+        <div className="mx-auto my-6 h-px w-16" />
         <p className="text-marfil/80">
           Ropa, calzado, gorras y accesorios para ella, para él y para todos.
           Mira lo que tenemos y escríbenos por WhatsApp.

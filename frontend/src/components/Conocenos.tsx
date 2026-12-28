@@ -11,7 +11,7 @@ export default function Conocenos() {
       <div className="mx-auto max-w-3xl px-6 pb-10 pt-12 text-center">
         <p className="text-xs uppercase tracking-[0.3em] text-taupe">Conócenos</p>
         <h2 className="mt-2 font-titulo text-3xl">Un negocio de familia</h2>
-        <div className="mx-auto my-5 h-px w-16 bg-dorado" />
+        <div className="mx-auto my-5 h-px w-16" />
         <p className="text-taupe">
           Laura's Store es una tienda familiar unisex. Desde hace más de 13 años
           seleccionamos con cariño cada pieza para que encuentres algo que te

@@ -4,7 +4,7 @@ export default function Visitanos() {
   return (
     <section id="ubicacion" className="mx-auto max-w-3xl scroll-mt-16 px-6 pb-12 pt-6">
       <h2 className="text-center font-titulo text-3xl">Visítanos</h2>
-      <div className="mx-auto my-5 h-px w-16 bg-dorado" />
+      <div className="mx-auto my-5 h-px w-16" />
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl bg-arena p-5">
