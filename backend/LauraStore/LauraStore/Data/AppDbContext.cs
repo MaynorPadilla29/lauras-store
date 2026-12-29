@@ -15,6 +15,9 @@ public class AppDbContext : DbContext
     public DbSet<CierreCaja> CierresCaja => Set<CierreCaja>();
     public DbSet<Venta> Ventas => Set<Venta>();
     public DbSet<DetalleVenta> DetalleVentas => Set<DetalleVenta>();
+    public DbSet<Gasto> Gastos => Set<Gasto>();
+    public DbSet<Fardo> Fardos => Set<Fardo>();
+    public DbSet<FardoPieza> FardoPiezas => Set<FardoPieza>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

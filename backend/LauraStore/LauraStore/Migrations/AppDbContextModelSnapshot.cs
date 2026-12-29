@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229195221_Grupo3_Ventas";
+    public override string LastMigrationId => "20261229201522_Grupo4_GastosFardos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -117,6 +117,147 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_DetalleVentas_Subtotal", "[Subtotal] = [Cantidad] * [PrecioUnitario]");
 
                         t.HasCheckConstraint("CK_DetalleVentas_Tipo", "[TipoArticulo] IN ('Pieza','Accesorio')");
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Fardo", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreadoEn")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("CreadoPorId")
+                    .HasColumnType("int");
+
+                b.Property<DateOnly?>("FechaClasificacion")
+                    .HasColumnType("date");
+
+                b.Property<int>("GastoId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Nota")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("PiezasMerma")
+                    .HasColumnType("int");
+
+                b.Property<string>("Tipo")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreadoPorId");
+
+                b.HasIndex("GastoId")
+                    .IsUnique();
+
+                b.ToTable("Fardos", t =>
+                    {
+                        t.HasCheckConstraint("CK_Fardos_Merma", "[PiezasMerma] >= 0");
+
+                        t.HasCheckConstraint("CK_Fardos_Tipo", "[Tipo] IN ('RopaHombre','RopaMujer','RopaMixta','RopaInfantil','Calcetines','Calzado','Hogar','Gorras')");
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.FardoPieza", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("Cantidad")
+                    .HasColumnType("int");
+
+                b.Property<int>("FardoId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Precio")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FardoId", "Precio")
+                    .IsUnique();
+
+                b.ToTable("FardoPiezas", t =>
+                    {
+                        t.HasCheckConstraint("CK_FardoPiezas_Cantidad", "[Cantidad] > 0");
+
+                        t.HasCheckConstraint("CK_FardoPiezas_Precio", "[Precio] > 0");
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Gasto", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Categoria")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)");
+
+                b.Property<DateTime>("CreadoEn")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("CreadoPorId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Descripcion")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<DateOnly>("Fecha")
+                    .HasColumnType("date");
+
+                b.Property<string>("FotoUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<decimal>("Monto")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("NumeroFactura")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("Rtn")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreadoPorId");
+
+                b.HasIndex("Fecha");
+
+                b.ToTable("Gastos", t =>
+                    {
+                        t.HasCheckConstraint("CK_Gastos_Categoria", "[Categoria] IN ('Fardo','Accesorios','Alquiler','Energia','Agua','Planilla','Insumos','Otros')");
+
+                        t.HasCheckConstraint("CK_Gastos_Estado", "[Estado] IN ('Activo','Anulado')");
+
+                        t.HasCheckConstraint("CK_Gastos_Monto", "[Monto] > 0");
                     });
             });
 
@@ -562,6 +703,47 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Venta");
             });
 
+        modelBuilder.Entity("LauraStore.Models.Fardo", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "CreadoPor")
+                    .WithMany()
+                    .HasForeignKey("CreadoPorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("LauraStore.Models.Gasto", "Gasto")
+                    .WithOne("Fardo")
+                    .HasForeignKey("LauraStore.Models.Fardo", "GastoId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreadoPor");
+
+                b.Navigation("Gasto");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.FardoPieza", b =>
+            {
+                b.HasOne("LauraStore.Models.Fardo", "Fardo")
+                    .WithMany("Piezas")
+                    .HasForeignKey("FardoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Fardo");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Gasto", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "CreadoPor")
+                    .WithMany()
+                    .HasForeignKey("CreadoPorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("CreadoPor");
+            });
+
         modelBuilder.Entity("LauraStore.Models.UsuarioRol", b =>
             {
                 b.HasOne("LauraStore.Models.Rol", "Rol")
@@ -610,6 +792,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("LauraStore.Models.CierreCaja", b =>
             {
                 b.Navigation("Ventas");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Fardo", b =>
+            {
+                b.Navigation("Piezas");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Gasto", b =>
+            {
+                b.Navigation("Fardo");
             });
 
         modelBuilder.Entity("LauraStore.Models.Rol", b =>
