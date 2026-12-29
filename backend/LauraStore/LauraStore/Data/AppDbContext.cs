@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<Gasto> Gastos => Set<Gasto>();
     public DbSet<Fardo> Fardos => Set<Fardo>();
     public DbSet<FardoPieza> FardoPiezas => Set<FardoPieza>();
+    public DbSet<PiezaVitrina> PiezasVitrina => Set<PiezaVitrina>();
+    public DbSet<RegistroAuditoria> Auditoria => Set<RegistroAuditoria>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

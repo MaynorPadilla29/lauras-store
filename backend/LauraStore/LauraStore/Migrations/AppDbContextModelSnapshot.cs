@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229201522_Grupo4_GastosFardos";
+    public override string LastMigrationId => "20261229202440_Grupo5_VitrinaAuditoria";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -261,6 +261,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("LauraStore.Models.PiezaVitrina", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("FechaPublicacion")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("FotoUrl")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Nota")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("PublicadoPorId")
+                    .HasColumnType("int");
+
+                b.Property<int>("SeccionVitrinaId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FechaPublicacion");
+
+                b.HasIndex("PublicadoPorId");
+
+                b.HasIndex("SeccionVitrinaId");
+
+                b.ToTable("PiezasVitrina");
+            });
+
         modelBuilder.Entity("LauraStore.Models.PrecioRapido", b =>
             {
                 var id = b.Property<int>("Id")
@@ -449,6 +486,48 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Activo = true,
                         Monto = 850m
                     });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.RegistroAuditoria", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Accion")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("Detalle")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("Entidad")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int?>("EntidadId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("Fecha")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("UsuarioId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Fecha");
+
+                b.HasIndex("UsuarioId");
+
+                b.HasIndex("Entidad", "EntidadId");
+
+                b.ToTable("Auditoria");
             });
 
         modelBuilder.Entity("LauraStore.Models.Rol", b =>
@@ -742,6 +821,35 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("CreadoPor");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.PiezaVitrina", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "PublicadoPor")
+                    .WithMany()
+                    .HasForeignKey("PublicadoPorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("LauraStore.Models.SeccionVitrina", "SeccionVitrina")
+                    .WithMany()
+                    .HasForeignKey("SeccionVitrinaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("PublicadoPor");
+
+                b.Navigation("SeccionVitrina");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.RegistroAuditoria", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Usuario");
             });
 
         modelBuilder.Entity("LauraStore.Models.UsuarioRol", b =>
