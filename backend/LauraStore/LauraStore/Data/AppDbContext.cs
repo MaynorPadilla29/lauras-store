@@ -12,9 +12,17 @@ public class AppDbContext : DbContext
     public DbSet<UsuarioRol> UsuarioRoles => Set<UsuarioRol>();
     public DbSet<PrecioRapido> PreciosRapidos => Set<PrecioRapido>();
     public DbSet<SeccionVitrina> SeccionesVitrina => Set<SeccionVitrina>();
+    public DbSet<CierreCaja> CierresCaja => Set<CierreCaja>();
+    public DbSet<Venta> Ventas => Set<Venta>();
+    public DbSet<DetalleVenta> DetalleVentas => Set<DetalleVenta>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<decimal>().HavePrecision(10, 2);
     }
 }

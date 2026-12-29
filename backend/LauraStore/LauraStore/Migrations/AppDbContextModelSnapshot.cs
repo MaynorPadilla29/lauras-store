@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229193131_Grupo2_Catalogos";
+    public override string LastMigrationId => "20261229195221_Grupo3_Ventas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,99 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("LauraStore.Models.CierreCaja", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime?>("CerradoEn")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("CerradoPorId")
+                    .HasColumnType("int");
+
+                b.Property<decimal?>("EfectivoContado")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<DateOnly>("Fecha")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("MontoApertura")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
+                    .HasDefaultValue(0m);
+
+                b.HasKey("Id");
+
+                b.HasIndex("CerradoPorId");
+
+                b.HasIndex("Fecha")
+                    .IsUnique();
+
+                b.ToTable("CierresCaja", t =>
+                    {
+                        t.HasCheckConstraint("CK_CierresCaja_Apertura", "[MontoApertura] >= 0");
+
+                        t.HasCheckConstraint("CK_CierresCaja_Estado", "[Estado] IN ('Abierto','Cerrado')");
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.DetalleVenta", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("Cantidad")
+                    .HasColumnType("int");
+
+                b.Property<bool>("EsPrecioLibre")
+                    .HasColumnType("bit");
+
+                b.Property<decimal>("PrecioUnitario")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<decimal>("Subtotal")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("TipoArticulo")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<int>("VentaId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VentaId");
+
+                b.ToTable("DetalleVentas", t =>
+                    {
+                        t.HasCheckConstraint("CK_DetalleVentas_Cantidad", "[Cantidad] > 0");
+
+                        t.HasCheckConstraint("CK_DetalleVentas_Precio", "[PrecioUnitario] > 0");
+
+                        t.HasCheckConstraint("CK_DetalleVentas_Subtotal", "[Subtotal] = [Cantidad] * [PrecioUnitario]");
+
+                        t.HasCheckConstraint("CK_DetalleVentas_Tipo", "[TipoArticulo] IN ('Pieza','Accesorio')");
+                    });
+            });
 
         modelBuilder.Entity("LauraStore.Models.PrecioRapido", b =>
             {
@@ -354,6 +447,121 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UsuarioRoles");
             });
 
+        modelBuilder.Entity("LauraStore.Models.Venta", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime?>("AnuladaEn")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("AnuladaPorId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Cambio")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<int>("CierreCajaId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("EfectivoRecibido")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("Estado")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<DateTime>("FechaHora")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateOnly>("FechaLocal")
+                    .HasColumnType("date");
+
+                b.Property<string>("MetodoPago")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<decimal>("MontoEfectivo")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<decimal>("MontoPos")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("MotivoAnulacion")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("NumeroTicket")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<decimal>("Total")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<int>("UsuarioId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AnuladaPorId");
+
+                b.HasIndex("CierreCajaId");
+
+                b.HasIndex("FechaLocal");
+
+                b.HasIndex("NumeroTicket")
+                    .IsUnique()
+                    .HasFilter("[NumeroTicket] IS NOT NULL");
+
+                b.HasIndex("UsuarioId");
+
+                b.ToTable("Ventas", t =>
+                    {
+                        t.HasCheckConstraint("CK_Ventas_Anulacion", "[Estado] <> 'Anulada' OR [MotivoAnulacion] IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_Ventas_Cambio", "[EfectivoRecibido] - [Cambio] = [MontoEfectivo]");
+
+                        t.HasCheckConstraint("CK_Ventas_Estado", "[Estado] IN ('Emitida','Anulada')");
+
+                        t.HasCheckConstraint("CK_Ventas_Metodo", "[MetodoPago] IN ('Efectivo','Pos','Mixto')");
+
+                        t.HasCheckConstraint("CK_Ventas_Pagos", "[MontoEfectivo] >= 0 AND [MontoPos] >= 0 AND [MontoEfectivo] + [MontoPos] = [Total]");
+
+                        t.HasCheckConstraint("CK_Ventas_Total", "[Total] > 0");
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.CierreCaja", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "CerradoPor")
+                    .WithMany()
+                    .HasForeignKey("CerradoPorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("CerradoPor");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.DetalleVenta", b =>
+            {
+                b.HasOne("LauraStore.Models.Venta", "Venta")
+                    .WithMany("Detalles")
+                    .HasForeignKey("VentaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Venta");
+            });
+
         modelBuilder.Entity("LauraStore.Models.UsuarioRol", b =>
             {
                 b.HasOne("LauraStore.Models.Rol", "Rol")
@@ -373,6 +581,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Usuario");
             });
 
+        modelBuilder.Entity("LauraStore.Models.Venta", b =>
+            {
+                b.HasOne("LauraStore.Models.Usuario", "AnuladaPor")
+                    .WithMany()
+                    .HasForeignKey("AnuladaPorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("LauraStore.Models.CierreCaja", "CierreCaja")
+                    .WithMany("Ventas")
+                    .HasForeignKey("CierreCajaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("LauraStore.Models.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("AnuladaPor");
+
+                b.Navigation("CierreCaja");
+
+                b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.CierreCaja", b =>
+            {
+                b.Navigation("Ventas");
+            });
+
         modelBuilder.Entity("LauraStore.Models.Rol", b =>
             {
                 b.Navigation("UsuarioRoles");
@@ -381,6 +620,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("LauraStore.Models.Usuario", b =>
             {
                 b.Navigation("UsuarioRoles");
+            });
+
+        modelBuilder.Entity("LauraStore.Models.Venta", b =>
+            {
+                b.Navigation("Detalles");
             });
 #pragma warning restore 612, 618
     }
