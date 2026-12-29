@@ -10,6 +10,8 @@ public class AppDbContext : DbContext
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<UsuarioRol> UsuarioRoles => Set<UsuarioRol>();
+    public DbSet<PrecioRapido> PreciosRapidos => Set<PrecioRapido>();
+    public DbSet<SeccionVitrina> SeccionesVitrina => Set<SeccionVitrina>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229190329_Grupo1_Acceso";
+    public override string LastMigrationId => "20261229193131_Grupo2_Catalogos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,196 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("LauraStore.Models.PrecioRapido", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Activo")
+                    .HasColumnType("bit");
+
+                b.Property<decimal>("Monto")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Monto")
+                    .IsUnique();
+
+                b.ToTable("PreciosRapidos", t =>
+                    {
+                        t.HasCheckConstraint("CK_PreciosRapidos_Monto", "[Monto] > 0");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Activo = true,
+                        Monto = 10m
+                    },
+                    new
+                    {
+                        Id = 2,
+                        Activo = true,
+                        Monto = 15m
+                    },
+                    new
+                    {
+                        Id = 3,
+                        Activo = true,
+                        Monto = 25m
+                    },
+                    new
+                    {
+                        Id = 4,
+                        Activo = true,
+                        Monto = 30m
+                    },
+                    new
+                    {
+                        Id = 5,
+                        Activo = true,
+                        Monto = 35m
+                    },
+                    new
+                    {
+                        Id = 6,
+                        Activo = true,
+                        Monto = 40m
+                    },
+                    new
+                    {
+                        Id = 7,
+                        Activo = true,
+                        Monto = 50m
+                    },
+                    new
+                    {
+                        Id = 8,
+                        Activo = true,
+                        Monto = 65m
+                    },
+                    new
+                    {
+                        Id = 9,
+                        Activo = true,
+                        Monto = 80m
+                    },
+                    new
+                    {
+                        Id = 10,
+                        Activo = true,
+                        Monto = 100m
+                    },
+                    new
+                    {
+                        Id = 11,
+                        Activo = true,
+                        Monto = 120m
+                    },
+                    new
+                    {
+                        Id = 12,
+                        Activo = true,
+                        Monto = 150m
+                    },
+                    new
+                    {
+                        Id = 13,
+                        Activo = true,
+                        Monto = 180m
+                    },
+                    new
+                    {
+                        Id = 14,
+                        Activo = true,
+                        Monto = 200m
+                    },
+                    new
+                    {
+                        Id = 15,
+                        Activo = true,
+                        Monto = 250m
+                    },
+                    new
+                    {
+                        Id = 16,
+                        Activo = true,
+                        Monto = 300m
+                    },
+                    new
+                    {
+                        Id = 17,
+                        Activo = true,
+                        Monto = 350m
+                    },
+                    new
+                    {
+                        Id = 18,
+                        Activo = true,
+                        Monto = 400m
+                    },
+                    new
+                    {
+                        Id = 19,
+                        Activo = true,
+                        Monto = 450m
+                    },
+                    new
+                    {
+                        Id = 20,
+                        Activo = true,
+                        Monto = 500m
+                    },
+                    new
+                    {
+                        Id = 21,
+                        Activo = true,
+                        Monto = 550m
+                    },
+                    new
+                    {
+                        Id = 22,
+                        Activo = true,
+                        Monto = 600m
+                    },
+                    new
+                    {
+                        Id = 23,
+                        Activo = true,
+                        Monto = 650m
+                    },
+                    new
+                    {
+                        Id = 24,
+                        Activo = true,
+                        Monto = 700m
+                    },
+                    new
+                    {
+                        Id = 25,
+                        Activo = true,
+                        Monto = 750m
+                    },
+                    new
+                    {
+                        Id = 26,
+                        Activo = true,
+                        Monto = 800m
+                    },
+                    new
+                    {
+                        Id = 27,
+                        Activo = true,
+                        Monto = 850m
+                    });
+            });
 
         modelBuilder.Entity("LauraStore.Models.Rol", b =>
             {
@@ -62,6 +252,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 3,
                         Nombre = "Publicador"
+                    });
+            });
+
+        modelBuilder.Entity("LauraStore.Models.SeccionVitrina", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Nombre")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("Orden")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Nombre")
+                    .IsUnique();
+
+                b.ToTable("SeccionesVitrina");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Nombre = "Surtido nuevo",
+                        Orden = 1
+                    },
+                    new
+                    {
+                        Id = 2,
+                        Nombre = "Accesorios",
+                        Orden = 2
+                    },
+                    new
+                    {
+                        Id = 3,
+                        Nombre = "Gorras y destacados",
+                        Orden = 3
                     });
             });
 
