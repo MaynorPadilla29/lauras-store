@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../components/Header";
 import Hero from "../components/Hero";
 import FiltroSecciones from "../components/FiltroSecciones";
@@ -6,8 +6,9 @@ import VisorPiezas from "../components/VisorPiezas";
 import Visitanos from "../components/Visitanos";
 import Footer from "../components/Footer";
 import BotonWhatsApp from "../components/BotonWhatsApp";
-import { piezas } from "../data/piezas";
+import { obtenerVitrina } from "../data/api";
 import Conocenos from "../components/Conocenos";
+import type { Pieza } from "../data/piezas";
 
 const SECCIONES = [
   "Todas",
@@ -17,6 +18,16 @@ const SECCIONES = [
 ];
 
 export default function Vitrina() {
+  const [piezas, setPiezas] = useState<Pieza[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    obtenerVitrina()
+      .then(setPiezas)
+      .catch(() => setError(true))
+      .finally(() => setCargando(false));
+  }, []);
   const [seccion, setSeccion] = useState("Todas");
   const [indice, setIndice] = useState(0);
 
@@ -44,7 +55,15 @@ export default function Vitrina() {
             alElegir={elegir}
           />
 
-          {visibles.length > 0 ? (
+          {cargando ? (
+            <p className="px-4 py-10 text-center text-taupe">
+              Cargando piezas...
+            </p>
+          ) : error ? (
+            <p className="px-4 py-10 text-center text-taupe">
+              No pudimos cargar las piezas. Intenta de nuevo más tarde.
+            </p>
+          ) : visibles.length > 0 ? (
             <VisorPiezas
               key={seccion}
               piezas={visibles}
@@ -56,11 +75,13 @@ export default function Vitrina() {
             </p>
           )}
 
-          <div className="px-4">
-            <BotonWhatsApp
-              pieza={visibles[indice]?.nota ?? "una pieza de la vitrina"}
-            />
-          </div>
+          {visibles.length > 0 && (
+            <div className="px-4">
+              <BotonWhatsApp
+                pieza={visibles[indice]?.nota ?? "una pieza de la vitrina"}
+              />
+            </div>
+          )}
         </div>
       </section>
 
