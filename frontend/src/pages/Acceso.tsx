@@ -1,19 +1,46 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "../assets/logo-isotipo.png";
 import { NEGOCIO } from "../data/negocio";
+import { guardarSesion } from "../data/sesion";
+import type { Sesion } from "../data/sesion";
 
 export default function Acceso() {
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const navigate = useNavigate();
+  const [cargando, setCargando] = useState(false);
 
-  function ingresar(e: FormEvent) {
+  async function ingresar(e: FormEvent) {
     e.preventDefault();
-    setMensaje(
-      "El inicio de sesión se conectará al servidor en el siguiente paso.",
-    );
+    setMensaje("");
+    setCargando(true);
+    try {
+      const respuesta = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usuario: usuario.trim(), password: clave }),
+      });
+
+      if (respuesta.status === 401) {
+        setMensaje("Usuario o contraseña incorrectos.");
+        return;
+      }
+      if (!respuesta.ok) {
+        setMensaje("No se pudo iniciar sesión. Intenta de nuevo.");
+        return;
+      }
+
+      const sesion: Sesion = await respuesta.json();
+      guardarSesion(sesion);
+      navigate("/panel");
+    } catch {
+      setMensaje("No hay conexión con el servidor.");
+    } finally {
+      setCargando(false);
+    }
   }
 
   return (
@@ -66,9 +93,10 @@ export default function Acceso() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-negro-calido py-3 text-sm font-semibold text-marfil transition hover:bg-dorado"
+            disabled={cargando}
+            className="w-full rounded-xl bg-negro-calido py-3 text-sm font-semibold text-marfil transition hover:bg-dorado disabled:opacity-40"
           >
-            Ingresar
+            {cargando ? "Ingresando..." : "Ingresar"}
           </button>
 
           {mensaje && (

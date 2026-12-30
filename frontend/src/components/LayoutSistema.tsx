@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
 import logo from "../assets/logo-isotipo.png";
 import { NEGOCIO } from "../data/negocio";
+import { cerrarSesion } from "../data/sesion";
 
 const MENU = [
   { texto: "Punto de venta", ruta: "/pos" },
@@ -69,6 +70,7 @@ export default function LayoutSistema() {
           </Link>
           <Link
             to="/acceso"
+            onClick={cerrarSesion}
             className="block px-4 py-2 text-xs text-marfil/60 hover:text-marfil"
           >
             Cerrar sesión
