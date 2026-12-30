@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/logo-isotipo.png";
 import { NEGOCIO } from "../data/negocio";
 import { guardarSesion } from "../data/sesion";
@@ -9,9 +9,13 @@ import type { Sesion } from "../data/sesion";
 export default function Acceso() {
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
-  const [mensaje, setMensaje] = useState("");
   const navigate = useNavigate();
   const [cargando, setCargando] = useState(false);
+  const ubicacion = useLocation();
+  const vencida = (ubicacion.state as { vencida?: boolean } | null)?.vencida;
+  const [mensaje, setMensaje] = useState(
+    vencida ? "Tu sesión venció. Ingresa de nuevo." : "",
+  );
 
   async function ingresar(e: FormEvent) {
     e.preventDefault();

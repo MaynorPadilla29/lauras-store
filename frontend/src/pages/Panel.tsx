@@ -1,50 +1,97 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent, ChangeEvent } from "react";
-import { piezas as piezasIniciales } from "../data/piezas";
+import {
+  obtenerVitrina,
+  obtenerSecciones,
+  publicarPieza,
+  retirarPieza,
+} from "../data/api";
+import type { SeccionVitrina } from "../data/api";
 import type { Pieza } from "../data/piezas";
-
-const SECCIONES: Pieza["seccion"][] = [
-  "Surtido nuevo",
-  "Accesorios",
-  "Gorras y destacados",
-];
+import { useNavigate } from "react-router-dom";
+import { SesionVencidaError } from "../data/api";
 
 export default function Panel() {
-  const [piezas, setPiezas] = useState<Pieza[]>(piezasIniciales);
+  const [piezas, setPiezas] = useState<Pieza[]>([]);
+  const [secciones, setSecciones] = useState<SeccionVitrina[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(false);
+
+  const [archivo, setArchivo] = useState<File | null>(null);
   const [foto, setFoto] = useState("");
-  const [seccion, setSeccion] = useState<Pieza["seccion"]>(SECCIONES[0]);
+  const [seccionId, setSeccionId] = useState(0);
   const [nota, setNota] = useState("");
+  const [publicando, setPublicando] = useState(false);
+  const [mensaje, setMensaje] = useState("");
+  const [mensajeLista, setMensajeLista] = useState("");
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    Promise.all([obtenerVitrina(), obtenerSecciones()])
+      .then(([p, s]) => {
+        setPiezas(p);
+        setSecciones(s);
+        setSeccionId(s[0]?.id ?? 0);
+      })
+      .catch(() => setError(true))
+      .finally(() => setCargando(false));
+  }, []);
 
   function elegirFoto(e: ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0];
-    if (archivo) setFoto(URL.createObjectURL(archivo));
+    const elegido = e.target.files?.[0];
+    if (elegido) {
+      setArchivo(elegido);
+      setFoto(URL.createObjectURL(elegido));
+    }
   }
 
-  function publicar(e: FormEvent) {
+  async function publicar(e: FormEvent) {
     e.preventDefault();
-    if (!foto || !nota.trim()) return;
-
-    const nueva: Pieza = {
-      id: Date.now(),
-      foto,
-      nota: nota.trim(),
-      seccion,
-      fecha: new Date().toLocaleDateString("es-HN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-    };
-    setPiezas([nueva, ...piezas]);
-    setFoto("");
-    setNota("");
+    if (!archivo || !nota.trim() || !seccionId) return;
+    setPublicando(true);
+    setMensaje("");
+    try {
+      await publicarPieza({ seccionId, nota: nota.trim(), foto: archivo });
+      setPiezas(await obtenerVitrina());
+      setFoto("");
+      setArchivo(null);
+      setNota("");
+    } catch (err) {
+      if (err instanceof SesionVencidaError) {
+        navigate("/acceso", { state: { vencida: true } });
+        return;
+      }
+      setMensaje(
+        err instanceof Error ? err.message : "No se pudo publicar la pieza.",
+      );
+    } finally {
+      setPublicando(false);
+    }
   }
 
-  function marcarVendida(id: number) {
-    setPiezas(piezas.filter((p) => p.id !== id));
+  async function retirar(id: number) {
+    if (
+      !window.confirm(
+        "¿Retirar esta pieza de la vitrina? No se puede deshacer.",
+      )
+    )
+      return;
+    setMensajeLista("");
+    try {
+      await retirarPieza(id);
+      setPiezas((actuales) => actuales.filter((p) => p.id !== id));
+    } catch (err) {
+      if (err instanceof SesionVencidaError) {
+        navigate("/acceso", { state: { vencida: true } });
+        return;
+      }
+      setMensajeLista(
+        err instanceof Error ? err.message : "No se pudo retirar la pieza.",
+      );
+    }
   }
 
-    return (
+  return (
     <>
       <h1 className="mb-6 font-titulo text-3xl">Publicador web</h1>
 
@@ -79,12 +126,14 @@ export default function Panel() {
             </label>
             <select
               id="seccion"
-              value={seccion}
-              onChange={(e) => setSeccion(e.target.value as Pieza["seccion"])}
+              value={seccionId}
+              onChange={(e) => setSeccionId(Number(e.target.value))}
               className="mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 text-sm outline-none focus:border-dorado"
             >
-              {SECCIONES.map((s) => (
-                <option key={s}>{s}</option>
+              {secciones.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nombre}
+                </option>
               ))}
             </select>
           </div>
@@ -96,6 +145,7 @@ export default function Panel() {
             <input
               id="nota"
               value={nota}
+              maxLength={200}
               onChange={(e) => setNota(e.target.value)}
               placeholder="Ej. Camisa lino arena, talla M"
               className="mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 text-sm outline-none focus:border-dorado"
@@ -104,16 +154,22 @@ export default function Panel() {
 
           <button
             type="submit"
-            disabled={!foto || !nota.trim()}
+            disabled={!archivo || !nota.trim() || publicando}
             className="w-full rounded-xl bg-negro-calido py-3 text-sm font-semibold text-marfil transition hover:bg-dorado disabled:opacity-40"
           >
-            Publicar en vitrina
+            {publicando ? "Publicando..." : "Publicar en vitrina"}
           </button>
+          {mensaje && (
+            <p className="text-center text-xs text-red-700">{mensaje}</p>
+          )}
         </form>
 
         <section>
           <div className="flex items-baseline justify-between">
             <h2 className="font-titulo text-xl">Piezas publicadas</h2>
+            {mensajeLista && (
+              <p className="mt-2 text-xs text-red-700">{mensajeLista}</p>
+            )}
             <span className="text-xs text-taupe">{piezas.length} activas</span>
           </div>
           <p className="mt-1 text-xs text-taupe">
@@ -139,16 +195,26 @@ export default function Panel() {
                   </p>
                 </div>
                 <button
-                  onClick={() => marcarVendida(p.id)}
+                  onClick={() => retirar(p.id)}
                   className="shrink-0 rounded-full bg-arena px-4 py-2 text-xs transition hover:bg-dorado/40"
                 >
-                  Marcar vendido
+                  Retirar
                 </button>
               </li>
             ))}
           </ul>
 
-          {piezas.length === 0 && (
+          {cargando && (
+            <p className="py-8 text-center text-sm text-taupe">
+              Cargando piezas...
+            </p>
+          )}
+          {error && (
+            <p className="py-8 text-center text-sm text-taupe">
+              No pudimos cargar las piezas.
+            </p>
+          )}
+          {!cargando && !error && piezas.length === 0 && (
             <p className="py-8 text-center text-sm text-taupe">
               No hay piezas publicadas.
             </p>
