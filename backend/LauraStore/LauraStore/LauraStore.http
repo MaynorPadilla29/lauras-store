@@ -1,11 +1,15 @@
-@LauraStore_HostAddress = http://localhost:5077
+@LauraStore_HostAddress = https://localhost:7---
 
-GET {{LauraStore_HostAddress}}/openapi/v1.json
-Accept: application/json
+### 1. Login
+POST {{LauraStore_HostAddress}}/api/auth/login
+Content-Type: application/json
 
-###
+{
+  "usuario": "laura",
+  "password": "*"
+}
 
-GET {{LauraStore_HostAddress}}/weatherforecast/
-Accept: application/json
+### 2. Quién soy (pega el token de arriba)
+GET {{LauraStore_HostAddress}}/api/auth/me
+Authorization: Bearer 
 
-###
