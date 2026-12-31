@@ -6,9 +6,12 @@ import { NEGOCIO } from "../data/negocio";
 import { cerrarSesion, obtenerSesion } from "../data/sesion";
 import { MENU } from "../data/roles";
 
+import { useNotificaciones } from "../data/notificaciones";
+
 export default function LayoutSistema() {
   const [abierto, setAbierto] = useState(false);
   const sesion = obtenerSesion();
+  const n = useNotificaciones();
   const menu = MENU.filter((m) =>
     sesion?.roles.some((r) => m.roles.includes(r)),
   );
@@ -18,8 +21,8 @@ export default function LayoutSistema() {
     return acc;
   }, {});
 
-    const estiloEnlace = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
+  const estiloEnlace = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm transition ${
       isActive
         ? "border-dorado bg-dorado text-negro-calido font-semibold shadow-lg shadow-dorado/20"
         : "border-transparent text-marfil/80 hover:border-marfil/15 hover:bg-marfil/10"
@@ -47,17 +50,20 @@ export default function LayoutSistema() {
       <aside
         className={`${abierto ? "block" : "hidden"} bg-negro-calido p-4 text-marfil md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col`}
       >
-        <div className="hidden items-center gap-3 px-2 pb-6 pt-2 md:flex">
-          <img src={logo} alt="" className="h-11 w-11 object-contain" />
-          <div>
-            <p className="font-titulo leading-tight">{NEGOCIO.nombre}</p>
-            <p className="text-[10px] uppercase tracking-widest text-marfil/60">
-              Sistema interno
-            </p>
+        <div className="hidden shrink-0 md:block">
+          <div className="flex items-center gap-3 px-2 pt-2">
+            <img src={logo} alt="" className="h-11 w-11 object-contain" />
+            <div>
+              <p className="font-titulo leading-tight">{NEGOCIO.nombre}</p>
+              <p className="text-[10px] uppercase tracking-widest text-marfil/60">
+                Sistema interno
+              </p>
+            </div>
           </div>
+          <div className="mb-4 mt-4 h-px bg-gradient-to-r from-transparent via-dorado/60 to-transparent" />
         </div>
 
-        <nav className="space-y-5">
+        <nav className="space-y-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 [scrollbar-color:rgba(250,246,239,0.25)_transparent] [scrollbar-width:thin]">
           {Object.entries(grupos).map(([grupo, items]) => (
             <div key={grupo}>
               <p className="mb-1 px-4 text-[10px] font-semibold uppercase tracking-widest text-marfil/50">
@@ -80,15 +86,22 @@ export default function LayoutSistema() {
           ))}
         </nav>
 
-        <div className="-mx-4 -mb-4 mt-6 bg-gradient-to-t from-dorado/10 to-transparent px-4 pb-4 pt-4 md:mt-auto">
+        <div className="-mx-4 -mb-4 mt-4 shrink-0 bg-gradient-to-t from-dorado/10 to-transparent px-4 pb-4 pt-4">
           <div className="mb-3 h-px bg-gradient-to-r from-transparent via-dorado/60 to-transparent" />
 
           {sesion && (
-            <div className="mb-2 px-4">
-              <p className="text-sm font-semibold text-marfil">{sesion.nombre}</p>
-              <p className="text-[11px] uppercase tracking-wider text-dorado">
-                {sesion.roles.join(" · ")}
-              </p>
+            <div className="mb-2 flex items-center gap-3 px-4">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-dorado font-titulo text-sm text-negro-calido">
+                {sesion.nombre.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-marfil">
+                  {sesion.nombre}
+                </p>
+                <p className="truncate text-[11px] uppercase tracking-wider text-dorado">
+                  {sesion.roles.join(" · ")}
+                </p>
+              </div>
             </div>
           )}
 
@@ -120,6 +133,26 @@ export default function LayoutSistema() {
           <Outlet />
         </div>
       </main>
+            <div className="fixed bottom-3 right-3 z-40 flex gap-1 text-xs">
+        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.exito("Venta registrada", "Ticket TP-2612-00005")}>Éxito</button>
+        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.error("No se pudo cerrar la caja", "El efectivo contado no es válido.")}>Error</button>
+        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.aviso("Hay cajas sin cerrar")}>Aviso</button>
+        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.info("Sesión iniciada")}>Info</button>
+        <button
+          className="rounded bg-dorado px-2 py-1"
+          onClick={async () => {
+            const ok = await n.confirmar({
+              titulo: "¿Cerrar la caja de hoy?",
+              mensaje: "Ya no se podrán registrar ventas.",
+              textoConfirmar: "Sí, cerrar caja",
+              tono: "peligro",
+            });
+            n.info(ok ? "Confirmado" : "Cancelado");
+          }}
+        >
+          Confirmar
+        </button>
+      </div>
     </div>
   );
 }

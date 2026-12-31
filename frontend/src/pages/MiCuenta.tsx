@@ -1,36 +1,42 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { Megaphone, ShieldCheck, Store } from "lucide-react";
+import CampoClave from "../components/CampoClave";
+import EncabezadoPagina from "../components/EncabezadoPagina";
 import { cambiarMiPassword, SesionVencidaError } from "../data/api";
+import { useNotificaciones } from "../data/notificaciones";
 import { obtenerSesion } from "../data/sesion";
 
-const CAMPO =
-  "mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 text-sm outline-none focus:border-dorado";
+const ICONO_ROL: Record<string, typeof ShieldCheck> = {
+  Administrador: ShieldCheck,
+  Cajera: Store,
+  Publicador: Megaphone,
+};
+
+const ERRORES_VACIOS = { actual: "", nueva: "", repetir: "" };
 
 export default function MiCuenta() {
   const navigate = useNavigate();
+  const n = useNotificaciones();
   const sesion = obtenerSesion();
 
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [repetir, setRepetir] = useState("");
-  const [error, setError] = useState("");
-  const [aviso, setAviso] = useState("");
+  const [errores, setErrores] = useState(ERRORES_VACIOS);
   const [enviando, setEnviando] = useState(false);
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    setError("");
-    setAviso("");
 
-    if (nueva.length < 8) {
-      setError("La nueva contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
-    if (nueva !== repetir) {
-      setError("Las contraseñas nuevas no coinciden.");
-      return;
-    }
+    const nuevos = {
+      actual: actual ? "" : "Escribe tu contraseña actual.",
+      nueva: nueva.length >= 8 ? "" : "Mínimo 8 caracteres.",
+      repetir: nueva === repetir ? "" : "Las contraseñas nuevas no coinciden.",
+    };
+    setErrores(nuevos);
+    if (Object.values(nuevos).some(Boolean)) return;
 
     setEnviando(true);
     try {
@@ -38,13 +44,13 @@ export default function MiCuenta() {
       setActual("");
       setNueva("");
       setRepetir("");
-      setAviso("Contraseña cambiada.");
+      n.exito("Contraseña cambiada", "Úsala la próxima vez que inicies sesión.");
     } catch (err) {
       if (err instanceof SesionVencidaError) {
         navigate("/acceso", { replace: true });
         return;
       }
-      setError(err instanceof Error ? err.message : "No se pudo cambiar la contraseña.");
+      n.error("No se pudo cambiar la contraseña", err instanceof Error ? err.message : undefined);
     } finally {
       setEnviando(false);
     }
@@ -52,68 +58,92 @@ export default function MiCuenta() {
 
   return (
     <>
-      <h1 className="mb-2 font-titulo text-3xl">Mi cuenta</h1>
-      <p className="mb-6 text-sm text-taupe">
-        {sesion?.nombre} · {sesion?.roles.join(", ")}
-      </p>
+      <EncabezadoPagina
+        titulo="Mi cuenta"
+        descripcion="Aquí ves los datos de tu sesión y puedes cambiar tu contraseña. Cámbiala si crees que alguien más la conoce."
+      />
 
-      <form
-        onSubmit={guardar}
-        className="max-w-sm rounded-2xl border border-arena bg-white/60 p-4"
-      >
-        <h2 className="font-titulo text-xl">Cambiar contraseña</h2>
+      <div className="grid gap-4 lg:grid-cols-[320px_1fr] lg:items-start">
+        <section className="relative overflow-hidden rounded-2xl bg-negro-calido p-5 text-marfil shadow-lg shadow-negro-calido/20">
+          <span className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-dorado/20" />
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-dorado font-titulo text-2xl text-negro-calido">
+            {sesion?.nombre.trim().charAt(0).toUpperCase()}
+          </span>
+          <p className="relative mt-3 font-titulo text-2xl">{sesion?.nombre}</p>
+          <div className="relative mt-3 flex flex-wrap gap-2">
+            {sesion?.roles.map((rol) => {
+              const Icono = ICONO_ROL[rol] ?? ShieldCheck;
+              return (
+                <span
+                  key={rol}
+                  className="inline-flex items-center gap-1 rounded-full bg-marfil/15 px-2 py-0.5 text-xs"
+                >
+                  <Icono size={12} />
+                  {rol}
+                </span>
+              );
+            })}
+          </div>
+        </section>
 
-        <label htmlFor="actual" className="mt-3 block text-sm">
-          Contraseña actual
-        </label>
-        <input
-          id="actual"
-          type="password"
-          autoComplete="current-password"
-          value={actual}
-          onChange={(e) => setActual(e.target.value)}
-          className={CAMPO}
-        />
-
-        <label htmlFor="nueva" className="mt-3 block text-sm">
-          Nueva contraseña
-        </label>
-        <input
-          id="nueva"
-          type="password"
-          autoComplete="new-password"
-          value={nueva}
-          onChange={(e) => setNueva(e.target.value)}
-          className={CAMPO}
-        />
-
-        <label htmlFor="repetir" className="mt-3 block text-sm">
-          Repite la nueva contraseña
-        </label>
-        <input
-          id="repetir"
-          type="password"
-          autoComplete="new-password"
-          value={repetir}
-          onChange={(e) => setRepetir(e.target.value)}
-          className={CAMPO}
-        />
-
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        {aviso && <p className="mt-3 text-sm text-taupe">{aviso}</p>}
-
-        <button
-          type="submit"
-          disabled={enviando}
-          className="mt-4 rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40"
+        <form
+          onSubmit={guardar}
+          className="max-w-lg rounded-2xl border border-arena bg-white p-4 shadow-sm"
         >
-          {enviando ? "Guardando…" : "Cambiar contraseña"}
-        </button>
-      </form>
+          <h2 className="font-titulo text-xl">Cambiar contraseña</h2>
+          <p className="mt-1 text-xs text-taupe">
+            Usa al menos 8 caracteres. Mejor si mezclas letras y números.
+          </p>
+
+          <label htmlFor="actual" className="mt-3 block text-sm">
+            Contraseña actual
+          </label>
+          <CampoClave
+            id="actual"
+            autoComplete="current-password"
+            valor={actual}
+            onCambio={(v) => {
+              setActual(v);
+              setErrores({ ...errores, actual: "" });
+            }}
+            error={errores.actual}
+          />
+
+          <label htmlFor="nueva" className="block text-sm">
+            Nueva contraseña
+          </label>
+          <CampoClave
+            id="nueva"
+            valor={nueva}
+            onCambio={(v) => {
+              setNueva(v);
+              setErrores({ ...errores, nueva: "" });
+            }}
+            error={errores.nueva}
+          />
+
+          <label htmlFor="repetir" className="block text-sm">
+            Repite la nueva contraseña
+          </label>
+          <CampoClave
+            id="repetir"
+            valor={repetir}
+            onCambio={(v) => {
+              setRepetir(v);
+              setErrores({ ...errores, repetir: "" });
+            }}
+            error={errores.repetir}
+          />
+
+          <button
+            type="submit"
+            disabled={enviando}
+            className="mt-1 rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40"
+          >
+            {enviando ? "Guardando…" : "Cambiar contraseña"}
+          </button>
+        </form>
+      </div>
     </>
   );
 }

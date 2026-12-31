@@ -8,8 +8,14 @@ import Caja from "./pages/Caja";
 import Usuarios from "./pages/Usuarios";
 import MiCuenta from "./pages/MiCuenta";
 import Fardos from "./pages/Fardos";
+import Gastos from "./pages/Gastos";
 import LayoutSistema from "./components/LayoutSistema";
 import RutaProtegida from "./components/RutaProtegida";
+import ReporteCajas from "./pages/ReporteCajas";
+import ReporteVentasMes from "./pages/ReporteVentasMes";
+import ReporteResumenVentas from "./pages/ReporteResumenVentas";
+import ReporteGastosCategoria from "./pages/ReporteGastosCategoria";
+import ReporteAnulaciones from "./pages/ReporteAnulaciones";
 import { ROLES_ADMIN, ROLES_CAJA, ROLES_PUBLICADOR } from "./data/roles";
 
 function App() {
@@ -34,7 +40,13 @@ function App() {
 
           <Route element={<RutaProtegida roles={ROLES_ADMIN} />}>
             <Route path="/usuarios" element={<Usuarios />} />
+            <Route path="/gastos" element={<Gastos />} />
             <Route path="/fardos" element={<Fardos />} />
+            <Route path="/reportes/cajas" element={<ReporteCajas />} />
+            <Route path="/reportes/ventas" element={<ReporteVentasMes />} />
+            <Route path="/reportes/resumen" element={<ReporteResumenVentas />} />
+            <Route path="/reportes/gastos" element={<ReporteGastosCategoria />} />
+            <Route path="/reportes/anulaciones" element={<ReporteAnulaciones />} />
           </Route>
         </Route>
       </Route>

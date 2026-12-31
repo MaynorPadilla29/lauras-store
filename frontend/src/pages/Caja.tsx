@@ -1,6 +1,21 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  Coins,
+  CreditCard,
+  Lock,
+  Receipt,
+  RotateCcw,
+  Wallet,
+} from "lucide-react";
+import CajasPendientes from "../components/CajasPendientes";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import ErrorCampo from "../components/ErrorCampo";
+import TarjetasKpi from "../components/TarjetasKpi";
+import {
   cambiarApertura,
   cerrarCaja,
   obtenerCajaHoy,
@@ -8,35 +23,32 @@ import {
   SesionVencidaError,
 } from "../data/api";
 import type { CajaResumen } from "../data/api";
-import { fechaHoraLocal, lempiras } from "../data/formato";
+import { fechaCorta, fechaHoraLocal, lempiras, textoDiferencia } from "../data/formato";
+import { useNotificaciones } from "../data/notificaciones";
 import { tieneRol } from "../data/sesion";
 
-function Dato({ titulo, valor }: { titulo: string; valor: string }) {
-  return (
-    <div className="rounded-2xl border border-arena bg-white/60 p-4">
-      <p className="text-xs text-taupe">{titulo}</p>
-      <p className="font-titulo text-2xl">{valor}</p>
-    </div>
-  );
-}
-
-function fechaCorta(iso: string) {
-  const [a, m, d] = iso.split("-");
-  return `${d}/${m}/${a}`;
-}
+const CAMPO =
+  "mt-1 w-full rounded-xl border border-arena bg-white px-4 py-3 outline-none focus:border-dorado focus:ring-2 focus:ring-dorado/20";
+const BOTON =
+  "rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40";
+const SECCION = "rounded-2xl border border-arena bg-white p-4 shadow-sm";
 
 export default function Caja() {
   const navigate = useNavigate();
+  const n = useNotificaciones();
   const esAdmin = tieneRol("Administrador");
 
   const [resumen, setResumen] = useState<CajaResumen | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [errorCarga, setErrorCarga] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   const [apertura, setApertura] = useState("");
   const [contado, setContado] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [errApertura, setErrApertura] = useState("");
+  const [errContado, setErrContado] = useState("");
+  const [errMotivo, setErrMotivo] = useState("");
 
   useEffect(() => {
     let activo = true;
@@ -49,7 +61,7 @@ export default function Caja() {
         if (e instanceof SesionVencidaError) {
           navigate("/acceso", { replace: true });
         } else if (activo) {
-          setError("No se pudo cargar la caja de hoy.");
+          setErrorCarga("No se pudo cargar la caja de hoy.");
         }
       })
       .finally(() => {
@@ -61,20 +73,25 @@ export default function Caja() {
     };
   }, [navigate]);
 
-  async function ejecutar(accion: () => Promise<CajaResumen>) {
-    setError("");
+  async function ejecutar(
+    accion: () => Promise<CajaResumen>,
+    alExito: (r: CajaResumen) => void,
+    textoFallo: string,
+  ) {
     setEnviando(true);
     try {
-      setResumen(await accion());
+      const r = await accion();
+      setResumen(r);
       setApertura("");
       setContado("");
       setMotivo("");
+      alExito(r);
     } catch (e) {
       if (e instanceof SesionVencidaError) {
         navigate("/acceso", { replace: true });
         return;
       }
-      setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
+      n.error(textoFallo, e instanceof Error ? e.message : undefined);
     } finally {
       setEnviando(false);
     }
@@ -82,101 +99,160 @@ export default function Caja() {
 
   function guardarApertura() {
     if (apertura.trim() === "" || Number(apertura) < 0) {
-      setError("Escribe un monto de apertura válido.");
+      setErrApertura("Escribe un monto de apertura válido.");
       return;
     }
-    ejecutar(() => cambiarApertura(Number(apertura)));
+    const monto = Number(apertura);
+    ejecutar(
+      () => cambiarApertura(monto),
+      () => n.exito("Apertura guardada", `Empiezas el día con ${lempiras(monto)} en efectivo.`),
+      "No se pudo guardar la apertura",
+    );
   }
 
-  function cerrar() {
+  async function cerrar() {
     if (contado.trim() === "" || Number(contado) < 0) {
-      setError("Escribe el efectivo contado.");
+      setErrContado("Escribe el efectivo contado.");
       return;
     }
-    const ok = window.confirm(
-      "¿Cerrar la caja de hoy? Ya no se podrán registrar ventas.",
+    const monto = Number(contado);
+
+    const ok = await n.confirmar({
+      titulo: "¿Cerrar la caja de hoy?",
+      mensaje: `Efectivo contado: ${lempiras(monto)}. Ya no se podrán registrar ventas hasta que la dueña la reabra.`,
+      textoConfirmar: "Sí, cerrar caja",
+      tono: "peligro",
+    });
+    if (!ok) return;
+
+    ejecutar(
+      () => cerrarCaja(monto),
+      (r) => {
+        const mensaje = textoDiferencia(r.diferencia);
+        if ((r.diferencia ?? 0) < 0) n.aviso("Caja cerrada con faltante", mensaje);
+        else n.exito("Caja cerrada", mensaje);
+      },
+      "No se pudo cerrar la caja",
     );
-    if (ok) ejecutar(() => cerrarCaja(Number(contado)));
   }
 
   function reabrir() {
     if (motivo.trim().length < 3) {
-      setError("Escribe el motivo (mínimo 3 letras).");
+      setErrMotivo("Escribe el motivo (mínimo 3 letras).");
       return;
     }
-    ejecutar(() => reabrirCaja(motivo.trim()));
+    ejecutar(
+      () => reabrirCaja(motivo.trim()),
+      () => n.exito("Caja reabierta", "Ya se pueden registrar ventas de nuevo."),
+      "No se pudo reabrir la caja",
+    );
   }
 
   if (cargando) return <p className="text-sm text-taupe">Cargando caja…</p>;
   if (!resumen)
     return (
       <p role="alert" className="text-sm text-red-700">
-        {error}
+        {errorCarga}
       </p>
     );
 
   const abierta = resumen.estado === "Abierto";
   const sinVentas = resumen.cantidadVentas + resumen.cantidadAnuladas === 0;
-  const dif = resumen.diferencia;
+  const cuadra = resumen.diferencia === 0;
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-titulo text-3xl">Caja del {fechaCorta(resumen.fecha)}</h1>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            abierta ? "bg-dorado/40" : "bg-negro-calido text-marfil"
-          }`}
-        >
-          {resumen.estado}
-        </span>
-      </div>
+      <CajasPendientes />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Dato titulo="Apertura" valor={lempiras(resumen.montoApertura)} />
-        <Dato
-          titulo="Ventas emitidas"
-          valor={`${resumen.cantidadVentas}${
-            resumen.cantidadAnuladas > 0 ? ` (${resumen.cantidadAnuladas} anuladas)` : ""
-          }`}
-        />
-        <Dato titulo="Total vendido" valor={lempiras(resumen.totalVendido)} />
-        <Dato titulo="Cobrado en efectivo" valor={lempiras(resumen.totalEfectivo)} />
-        <Dato titulo="Cobrado por POS" valor={lempiras(resumen.totalPos)} />
-        <Dato titulo="Efectivo esperado en caja" valor={lempiras(resumen.efectivoEsperado)} />
-      </div>
+      <EncabezadoPagina
+        titulo={`Caja del ${fechaCorta(resumen.fecha)}`}
+        descripcion="Aquí controlas el dinero del día: con cuánto abriste, lo cobrado en efectivo y por POS y, al final, el efectivo contado para cuadrar la caja."
+        derecha={
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${
+              abierta ? "bg-green-700/10 text-green-800" : "bg-negro-calido text-marfil"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${abierta ? "bg-green-700" : "bg-dorado"}`}
+            />
+            {abierta ? "Abierta" : "Cerrada"}
+          </span>
+        }
+      />
+
+      <TarjetasKpi
+        items={[
+          {
+            titulo: "Efectivo esperado en caja",
+            valor: lempiras(resumen.efectivoEsperado),
+            detalle: `Apertura ${lempiras(resumen.montoApertura)} + efectivo cobrado ${lempiras(resumen.totalEfectivo)}`,
+            icono: Wallet,
+            destacado: true,
+          },
+          {
+            titulo: "Total vendido",
+            valor: lempiras(resumen.totalVendido),
+            detalle: `${resumen.cantidadVentas} ${resumen.cantidadVentas === 1 ? "venta" : "ventas"}${
+              resumen.cantidadAnuladas > 0 ? ` · ${resumen.cantidadAnuladas} anuladas` : ""
+            }`,
+            icono: Receipt,
+          },
+          {
+            titulo: "Cobrado en efectivo",
+            valor: lempiras(resumen.totalEfectivo),
+            detalle: "Entra a la gaveta",
+            icono: Banknote,
+          },
+          {
+            titulo: "Cobrado por POS",
+            valor: lempiras(resumen.totalPos),
+            detalle: "No entra a la gaveta",
+            icono: CreditCard,
+          },
+        ]}
+      />
 
       {!abierta && (
-        <section className="mt-4 rounded-2xl border border-arena bg-white/60 p-4 text-sm">
-          <p>
-            Efectivo contado:{" "}
-            <strong>{lempiras(resumen.efectivoContado ?? 0)}</strong>
-          </p>
-          {dif !== null && (
-            <p className="mt-1">
-              {dif === 0
-                ? "Caja cuadrada."
-                : dif > 0
-                  ? `Sobrante de ${lempiras(dif)}.`
-                  : `Faltante de ${lempiras(Math.abs(dif))}.`}
-            </p>
-          )}
-          {resumen.cerradoEn && (
-            <p className="mt-1 text-taupe">Cerrada el {fechaHoraLocal(resumen.cerradoEn)}</p>
-          )}
+        <section
+          className={`rounded-2xl border p-4 shadow-sm ${
+            cuadra
+              ? "border-green-700/30 bg-green-700/5"
+              : "border-red-700/30 bg-red-700/5"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            {cuadra ? (
+              <CheckCircle2 className="mt-0.5 shrink-0 text-green-800" size={22} />
+            ) : (
+              <AlertTriangle className="mt-0.5 shrink-0 text-red-700" size={22} />
+            )}
+            <div className="text-sm">
+              <p>
+                Efectivo contado: <strong>{lempiras(resumen.efectivoContado ?? 0)}</strong>
+              </p>
+              {resumen.diferencia !== null && (
+                <p className="mt-1 font-semibold">{textoDiferencia(resumen.diferencia)}</p>
+              )}
+              {resumen.cerradoEn && (
+                <p className="mt-1 text-taupe">Cerrada el {fechaHoraLocal(resumen.cerradoEn)}</p>
+              )}
+            </div>
+          </div>
         </section>
       )}
 
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
       {abierta && (
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <section className="rounded-2xl border border-arena bg-white/60 p-4">
-            <h2 className="font-titulo text-xl">Apertura de caja</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className={SECCION}>
+            <h2 className="flex items-center gap-2 font-titulo text-xl">
+              <Coins size={20} className="text-dorado" />
+              Apertura de caja
+            </h2>
+            <p className="mt-1 text-sm text-taupe">
+              El efectivo con el que empieza la gaveta. Solo se puede cambiar antes de la primera
+              venta del día.
+            </p>
             {sinVentas ? (
               <>
                 <label htmlFor="apertura" className="mt-3 block text-sm">
@@ -189,26 +265,33 @@ export default function Caja() {
                   min="0"
                   step="0.01"
                   value={apertura}
-                  onChange={(e) => setApertura(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 outline-none focus:border-dorado"
+                  onChange={(e) => {
+                    setApertura(e.target.value);
+                    setErrApertura("");
+                  }}
+                  className={CAMPO}
                 />
-                <button
-                  onClick={guardarApertura}
-                  disabled={enviando}
-                  className="mt-3 rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40"
-                >
-                  Guardar apertura
+                <ErrorCampo texto={errApertura} />
+                <button onClick={guardarApertura} disabled={enviando} className={BOTON}>
+                  {enviando ? "Guardando…" : "Guardar apertura"}
                 </button>
               </>
             ) : (
-              <p className="mt-3 text-sm text-taupe">
+              <p className="mt-3 rounded-xl bg-marfil p-3 text-sm text-taupe">
                 Ya hay ventas hoy, la apertura no se puede cambiar.
               </p>
             )}
           </section>
 
-          <section className="rounded-2xl border border-arena bg-white/60 p-4">
-            <h2 className="font-titulo text-xl">Cerrar caja</h2>
+          <section className={SECCION}>
+            <h2 className="flex items-center gap-2 font-titulo text-xl">
+              <Lock size={20} className="text-dorado" />
+              Cerrar caja
+            </h2>
+            <p className="mt-1 text-sm text-taupe">
+              Al terminar el día, cuenta el efectivo de la gaveta y escríbelo aquí. El sistema lo
+              compara con lo esperado y te dice si sobra o falta.
+            </p>
             <label htmlFor="contado" className="mt-3 block text-sm">
               Efectivo contado (L)
             </label>
@@ -219,23 +302,29 @@ export default function Caja() {
               min="0"
               step="0.01"
               value={contado}
-              onChange={(e) => setContado(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 outline-none focus:border-dorado"
+              onChange={(e) => {
+                setContado(e.target.value);
+                setErrContado("");
+              }}
+              className={CAMPO}
             />
-            <button
-              onClick={cerrar}
-              disabled={enviando}
-              className="mt-3 rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40"
-            >
-              Cerrar caja
+            <ErrorCampo texto={errContado} />
+            <button onClick={cerrar} disabled={enviando} className={BOTON}>
+              {enviando ? "Cerrando…" : "Cerrar caja"}
             </button>
           </section>
         </div>
       )}
 
       {!abierta && (
-        <section className="mt-6 rounded-2xl border border-arena bg-white/60 p-4">
-          <h2 className="font-titulo text-xl">Reabrir caja</h2>
+        <section className={`mt-4 ${SECCION}`}>
+          <h2 className="flex items-center gap-2 font-titulo text-xl">
+            <RotateCcw size={20} className="text-dorado" />
+            Reabrir caja
+          </h2>
+          <p className="mt-1 text-sm text-taupe">
+            Si hubo un error en el cierre, la dueña puede reabrirla. Queda registrado el motivo.
+          </p>
           {esAdmin ? (
             <>
               <label htmlFor="motivo" className="mt-3 block text-sm">
@@ -246,19 +335,19 @@ export default function Caja() {
                 type="text"
                 maxLength={200}
                 value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 outline-none focus:border-dorado"
+                onChange={(e) => {
+                  setMotivo(e.target.value);
+                  setErrMotivo("");
+                }}
+                className={CAMPO}
               />
-              <button
-                onClick={reabrir}
-                disabled={enviando}
-                className="mt-3 rounded-xl bg-negro-calido px-6 py-3 text-sm font-semibold text-marfil disabled:opacity-40"
-              >
-                Reabrir caja
+              <ErrorCampo texto={errMotivo} />
+              <button onClick={reabrir} disabled={enviando} className={BOTON}>
+                {enviando ? "Reabriendo…" : "Reabrir caja"}
               </button>
             </>
           ) : (
-            <p className="mt-3 text-sm text-taupe">
+            <p className="mt-3 rounded-xl bg-marfil p-3 text-sm text-taupe">
               Solo la dueña puede reabrir la caja.
             </p>
           )}

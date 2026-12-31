@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import ErrorCampo from "../components/ErrorCampo";
 import {
   anularGasto,
   crearFardo,
@@ -12,11 +14,16 @@ import {
 import type { FardoApi, ListaFardos, PiezaDatos, TipoFardo } from "../data/api";
 import { etiquetaTipo, TIPOS_FARDO } from "../data/fardos";
 import { fechaCorta, hoyIso, lempiras } from "../data/formato";
+import { Package, Tag, TrendingUp } from "lucide-react";
+import TarjetasKpi from "../components/TarjetasKpi";
+import { useNotificaciones } from "../data/notificaciones";
 
 const CAMPO =
-  "mt-1 w-full rounded-xl border border-arena bg-marfil px-4 py-3 text-sm outline-none focus:border-dorado";
+  "mt-1 w-full rounded-xl border border-arena bg-white px-4 py-3 text-sm outline-none focus:border-dorado focus:ring-2 focus:ring-dorado/20";
 const CAMPO_FILA =
-  "w-full rounded-xl border border-arena bg-marfil px-3 py-2 text-sm outline-none focus:border-dorado";
+  "w-full rounded-xl border border-arena bg-white px-3 py-2 text-sm outline-none focus:border-dorado focus:ring-2 focus:ring-dorado/20";
+const CAMPO_FILTRO =
+  "rounded-xl border border-dorado/50 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-dorado focus:ring-2 focus:ring-dorado/20";
 const BOTON =
   "rounded-lg bg-negro-calido px-4 py-2 text-sm font-semibold text-marfil disabled:opacity-40";
 const BOTON_SUAVE = "rounded-lg bg-arena px-4 py-2 text-sm";
@@ -64,7 +71,9 @@ const formVacio = (): FormNuevo => ({
 });
 
 function aPiezas(filas: Fila[]): PiezaDatos[] | null {
-  const llenas = filas.filter((f) => f.precio.trim() !== "" || f.cantidad.trim() !== "");
+  const llenas = filas.filter(
+    (f) => f.precio.trim() !== "" || f.cantidad.trim() !== "",
+  );
   if (llenas.length === 0) return null;
 
   const piezas = llenas.map((f) => ({
@@ -92,11 +101,24 @@ function totales(filas: Fila[]) {
   return { piezas, valor };
 }
 
-function Dato({ titulo, valor, negativo }: { titulo: string; valor: string; negativo?: boolean }) {
+const ERROR_PIEZAS =
+  "Agrega al menos un precio con su cantidad (precio mayor a 0 y cantidad entera).";
+
+function Dato({
+  titulo,
+  valor,
+  negativo,
+}: {
+  titulo: string;
+  valor: string;
+  negativo?: boolean;
+}) {
   return (
     <div>
       <p className="text-xs text-taupe">{titulo}</p>
-      <p className={`font-titulo text-lg ${negativo ? "text-red-700" : ""}`}>{valor}</p>
+      <p className={`font-titulo text-lg ${negativo ? "text-red-700" : ""}`}>
+        {valor}
+      </p>
     </div>
   );
 }
@@ -197,6 +219,7 @@ function ResumenFilas({ filas, costo }: { filas: Fila[]; costo: number }) {
 
 export default function Fardos() {
   const navigate = useNavigate();
+  const n = useNotificaciones();
 
   const [desde, setDesde] = useState(() => hoyIso().slice(0, 8) + "01");
   const [hasta, setHasta] = useState(() => hoyIso());
@@ -212,8 +235,10 @@ export default function Fardos() {
   const [motivo, setMotivo] = useState("");
 
   const [enviando, setEnviando] = useState(false);
-  const [errorForm, setErrorForm] = useState("");
-  const [aviso, setAviso] = useState("");
+  const [errCosto, setErrCosto] = useState("");
+  const [errPiezas, setErrPiezas] = useState("");
+  const [errEdicion, setErrEdicion] = useState("");
+  const [errMotivo, setErrMotivo] = useState("");
 
   const rangoValido = desde !== "" && hasta !== "" && desde <= hasta;
 
@@ -244,9 +269,11 @@ export default function Fardos() {
     };
   }, [desde, hasta, rangoValido, navigate, version]);
 
-  async function ejecutar(accion: () => Promise<unknown>, alExito: () => void) {
-    setErrorForm("");
-    setAviso("");
+  async function ejecutar(
+    accion: () => Promise<unknown>,
+    alExito: () => void,
+    textoFallo: string,
+  ) {
     setEnviando(true);
     try {
       await accion();
@@ -257,7 +284,7 @@ export default function Fardos() {
         navigate("/acceso", { replace: true });
         return;
       }
-      setErrorForm(e instanceof Error ? e.message : "No se pudo completar la operación.");
+      n.error(textoFallo, e instanceof Error ? e.message : undefined);
     } finally {
       setEnviando(false);
     }
@@ -265,19 +292,13 @@ export default function Fardos() {
 
   function crear(e: FormEvent) {
     e.preventDefault();
-    setErrorForm("");
 
     const costo = Number(form.costo);
     const piezas = aPiezas(form.filas);
 
-    if (!(costo > 0)) {
-      setErrorForm("Escribe el costo total del fardo.");
-      return;
-    }
-    if (!piezas) {
-      setErrorForm("Agrega al menos un precio con su cantidad (precio mayor a 0 y cantidad entera).");
-      return;
-    }
+    if (!(costo > 0)) setErrCosto("Escribe el costo total del fardo.");
+    if (!piezas) setErrPiezas(ERROR_PIEZAS);
+    if (!(costo > 0) || !piezas) return;
 
     let fotoFallo = false;
 
@@ -304,20 +325,26 @@ export default function Fardos() {
         }
       },
       () => {
+        n.exito(
+          "Fardo registrado",
+          `${etiquetaTipo(form.tipo)} · costo ${lempiras(costo)}`,
+        );
+        if (fotoFallo) {
+          n.aviso(
+            "La foto de la factura no se subió",
+            "Puedes agregarla desde la pantalla de Gastos.",
+          );
+        }
         setForm(formVacio());
         setMostrarNuevo(false);
-        setAviso(
-          fotoFallo
-            ? "Fardo registrado, pero la foto de la factura no se pudo subir."
-            : "Fardo registrado.",
-        );
       },
+      "No se pudo registrar el fardo",
     );
   }
 
   function abrirEdicion(f: FardoApi) {
     setAnulandoId(null);
-    setErrorForm("");
+    setErrEdicion("");
     setEditando({
       id: f.id,
       tipo: f.tipo,
@@ -336,7 +363,7 @@ export default function Fardos() {
 
     const piezas = aPiezas(editando.filas);
     if (!piezas) {
-      setErrorForm("Revisa el conteo: cada línea necesita precio mayor a 0 y cantidad entera.");
+      setErrEdicion(ERROR_PIEZAS);
       return;
     }
 
@@ -351,47 +378,64 @@ export default function Fardos() {
         }),
       () => {
         setEditando(null);
-        setAviso("Conteo actualizado.");
+        n.exito(
+          "Conteo actualizado",
+          "El valor proyectado y la utilidad se recalcularon.",
+        );
       },
+      "No se pudo actualizar el conteo",
     );
   }
 
   function abrirAnulacion(id: number) {
     setEditando(null);
-    setErrorForm("");
+    setErrMotivo("");
     setMotivo("");
     setAnulandoId(id);
   }
 
-  function confirmarAnulacion(f: FardoApi) {
+  async function confirmarAnulacion(f: FardoApi) {
     if (motivo.trim().length < 3) {
-      setErrorForm("Escribe el motivo (mínimo 3 letras).");
+      setErrMotivo("Escribe el motivo (mínimo 3 letras).");
       return;
     }
+
+    const ok = await n.confirmar({
+      titulo: "¿Anular este fardo?",
+      mensaje: `${etiquetaTipo(f.tipo)} del ${fechaCorta(f.fecha)} por ${lempiras(f.costo)}. Dejará de contar en los gastos y en los reportes.`,
+      textoConfirmar: "Sí, anular fardo",
+      tono: "peligro",
+    });
+    if (!ok) return;
+
     ejecutar(
       () => anularGasto(f.gastoId, motivo.trim()),
       () => {
         setAnulandoId(null);
         setMotivo("");
-        setAviso("Fardo anulado.");
+        n.exito(
+          "Fardo anulado",
+          `${etiquetaTipo(f.tipo)} del ${fechaCorta(f.fecha)}.`,
+        );
       },
+      "No se pudo anular el fardo",
     );
   }
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-titulo text-3xl">Fardos</h1>
-        <button
-          onClick={() => {
-            setMostrarNuevo(!mostrarNuevo);
-            setErrorForm("");
-          }}
-          className={BOTON}
-        >
-          {mostrarNuevo ? "Cancelar" : "Nuevo fardo"}
-        </button>
-      </div>
+      <EncabezadoPagina
+        titulo="Fardos"
+        descripcion="Aquí registras cada fardo que compras: su tipo, su costo y cuántas piezas hay de cada precio. El sistema calcula el valor proyectado y la utilidad estimada."
+        derecha={
+          <button
+            onClick={() => setMostrarNuevo(!mostrarNuevo)}
+            className={BOTON}
+          >
+            {mostrarNuevo ? "Cancelar" : "Nuevo fardo"}
+          </button>
+        }
+      />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div>
@@ -403,7 +447,7 @@ export default function Fardos() {
             type="date"
             value={desde}
             onChange={(e) => setDesde(e.target.value)}
-            className="rounded-xl border border-arena bg-marfil px-3 py-2 text-sm outline-none focus:border-dorado"
+            className={CAMPO_FILTRO}
           />
         </div>
         <div>
@@ -415,7 +459,7 @@ export default function Fardos() {
             type="date"
             value={hasta}
             onChange={(e) => setHasta(e.target.value)}
-            className="rounded-xl border border-arena bg-marfil px-3 py-2 text-sm outline-none focus:border-dorado"
+            className={CAMPO_FILTRO}
           />
         </div>
       </div>
@@ -427,25 +471,41 @@ export default function Fardos() {
       )}
 
       {datos && rangoValido && (
-        <p className="mb-4 text-sm text-taupe">
-          {datos.fardos.filter((f) => f.estadoGasto === "Activo").length} fardos · Costo{" "}
-          {lempiras(datos.totalCosto)} · Valor proyectado {lempiras(datos.totalValorProyectado)}
-        </p>
-      )}
-
-      {aviso && <p className="mb-4 text-sm text-taupe">{aviso}</p>}
-      {errorForm && (
-        <p role="alert" className="mb-4 text-sm text-red-700">
-          {errorForm}
-        </p>
+        <TarjetasKpi
+          items={[
+            {
+              titulo: "Inversión en fardos",
+              valor: lempiras(datos.totalCosto),
+              detalle: `${datos.fardos.filter((f) => f.estadoGasto === "Activo").length} fardos en el período`,
+              icono: Package,
+              destacado: true,
+            },
+            {
+              titulo: "Valor proyectado",
+              valor: lempiras(datos.totalValorProyectado),
+              detalle: "Si se vende todo al precio fijado",
+              icono: Tag,
+            },
+            {
+              titulo: "Utilidad estimada",
+              valor: lempiras(datos.totalValorProyectado - datos.totalCosto),
+              detalle: "Valor proyectado menos inversión",
+              icono: TrendingUp,
+            },
+          ]}
+        />
       )}
 
       {mostrarNuevo && (
         <form
           onSubmit={crear}
-          className="mb-6 rounded-2xl border border-arena bg-white/60 p-4"
+          className="mb-6 rounded-2xl border border-arena bg-white p-4 shadow-sm"
         >
           <h2 className="font-titulo text-xl">Nuevo fardo</h2>
+          <p className="mt-1 text-xs text-taupe">
+            Registra la compra: tipo, costo y cuántas piezas hay de cada precio.
+            El gasto se crea solo, no tienes que capturarlo aparte.
+          </p>
 
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
@@ -481,9 +541,13 @@ export default function Fardos() {
                 min="0"
                 step="0.01"
                 value={form.costo}
-                onChange={(e) => setForm({ ...form, costo: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, costo: e.target.value });
+                  setErrCosto("");
+                }}
                 className={CAMPO}
               />
+              <ErrorCampo texto={errCosto} />
             </div>
             <div>
               <label htmlFor="n-merma" className="block text-sm">
@@ -499,6 +563,9 @@ export default function Fardos() {
                 onChange={(e) => setForm({ ...form, merma: e.target.value })}
                 className={CAMPO}
               />
+              <p className="mt-1 text-right text-xs text-taupe">
+                Las que no se pueden vender.
+              </p>
             </div>
             <div>
               <label htmlFor="n-clas" className="block text-sm">
@@ -508,7 +575,9 @@ export default function Fardos() {
                 id="n-clas"
                 type="date"
                 value={form.fechaClas}
-                onChange={(e) => setForm({ ...form, fechaClas: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, fechaClas: e.target.value })
+                }
                 className={CAMPO}
               />
             </div>
@@ -552,10 +621,18 @@ export default function Fardos() {
           </div>
 
           <p className="mt-4 text-sm">Conteo por precio</p>
+          <p className="text-xs text-taupe">
+            Escribe el precio al que venderás y cuántas piezas hay a ese precio.
+            Ejemplo: 30 piezas de L50.
+          </p>
           <FilasPiezas
             filas={form.filas}
-            onCambio={(filas) => setForm({ ...form, filas })}
+            onCambio={(filas) => {
+              setForm({ ...form, filas });
+              setErrPiezas("");
+            }}
           />
+          <ErrorCampo texto={errPiezas} />
           <ResumenFilas filas={form.filas} costo={Number(form.costo)} />
 
           <label htmlFor="n-foto" className="mt-4 block text-sm">
@@ -565,7 +642,9 @@ export default function Fardos() {
             id="n-foto"
             type="file"
             accept="image/*"
-            onChange={(e) => setForm({ ...form, foto: e.target.files?.[0] ?? null })}
+            onChange={(e) =>
+              setForm({ ...form, foto: e.target.files?.[0] ?? null })
+            }
             className="mt-1 block w-full text-sm"
           />
 
@@ -575,14 +654,19 @@ export default function Fardos() {
         </form>
       )}
 
-      {cargando && rangoValido && <p className="text-sm text-taupe">Cargando fardos…</p>}
+      {cargando && rangoValido && (
+        <p className="text-sm text-taupe">Cargando fardos…</p>
+      )}
       {errorCarga && (
         <p role="alert" className="text-sm text-red-700">
           {errorCarga}
         </p>
       )}
       {datos && rangoValido && datos.fardos.length === 0 && (
-        <p className="text-sm text-taupe">No hay fardos en este rango de fechas.</p>
+        <p className="text-sm text-taupe">
+          No hay fardos en este rango de fechas. Cuando registres uno aparecerá
+          aquí.
+        </p>
       )}
 
       <ul className="space-y-3">
@@ -594,10 +678,15 @@ export default function Fardos() {
           return (
             <li
               key={f.id}
-              className={`rounded-2xl border border-arena bg-white/60 p-4 ${
-                anulado ? "opacity-60" : ""
+              className={`relative overflow-hidden rounded-2xl border bg-white p-4 pl-6 shadow-sm ${
+                anulado ? "border-red-200 opacity-80" : "border-arena"
               }`}
             >
+              <span
+                className={`absolute inset-y-0 left-0 w-1 ${
+                  anulado ? "bg-red-700/60" : "bg-dorado"
+                }`}
+              />
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-titulo text-lg">{etiquetaTipo(f.tipo)}</p>
                 <p className="text-sm text-taupe">
@@ -612,7 +701,10 @@ export default function Fardos() {
                   titulo={`Piezas (merma ${f.piezasMerma})`}
                   valor={String(f.totalPiezas)}
                 />
-                <Dato titulo="Valor proyectado" valor={lempiras(f.valorProyectado)} />
+                <Dato
+                  titulo="Valor proyectado"
+                  valor={lempiras(f.valorProyectado)}
+                />
                 <Dato
                   titulo="Utilidad estimada"
                   valor={lempiras(f.utilidadProyectada)}
@@ -621,7 +713,9 @@ export default function Fardos() {
               </div>
 
               <p className="mt-3 text-sm">
-                {f.piezas.map((p) => `${p.cantidad} × ${lempiras(p.precio)}`).join(" · ")}
+                {f.piezas
+                  .map((p) => `${p.cantidad} × ${lempiras(p.precio)}`)
+                  .join(" · ")}
               </p>
 
               {(f.numeroFactura || f.rtn || f.nota || f.fotoUrl) && (
@@ -644,7 +738,10 @@ export default function Fardos() {
 
               {!anulado && !enEdicion && !enAnulacion && (
                 <div className="mt-3 flex gap-2">
-                  <button onClick={() => abrirEdicion(f)} className={BOTON_SUAVE}>
+                  <button
+                    onClick={() => abrirEdicion(f)}
+                    className={BOTON_SUAVE}
+                  >
                     Editar conteo
                   </button>
                   <button
@@ -658,7 +755,15 @@ export default function Fardos() {
 
               {editando && enEdicion && (
                 <div className="mt-3 border-t border-arena pt-3">
-                  <label htmlFor={`e-tipo-${f.id}`} className="block text-sm">
+                  <p className="text-xs text-taupe">
+                    Corrige el conteo si se omitió una pieza o cambió un precio.
+                    El costo, la fecha de compra y la factura no se modifican.
+                  </p>
+
+                  <label
+                    htmlFor={`e-tipo-${f.id}`}
+                    className="mt-3 block text-sm"
+                  >
                     Tipo de fardo
                   </label>
                   <SelectorTipo
@@ -669,7 +774,10 @@ export default function Fardos() {
 
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor={`e-merma-${f.id}`} className="block text-sm">
+                      <label
+                        htmlFor={`e-merma-${f.id}`}
+                        className="block text-sm"
+                      >
                         Piezas descartadas (merma)
                       </label>
                       <input
@@ -679,12 +787,17 @@ export default function Fardos() {
                         min="0"
                         step="1"
                         value={editando.merma}
-                        onChange={(e) => setEditando({ ...editando, merma: e.target.value })}
+                        onChange={(e) =>
+                          setEditando({ ...editando, merma: e.target.value })
+                        }
                         className={CAMPO}
                       />
                     </div>
                     <div>
-                      <label htmlFor={`e-clas-${f.id}`} className="block text-sm">
+                      <label
+                        htmlFor={`e-clas-${f.id}`}
+                        className="block text-sm"
+                      >
                         Fecha de clasificación
                       </label>
                       <input
@@ -692,36 +805,55 @@ export default function Fardos() {
                         type="date"
                         value={editando.fechaClas}
                         onChange={(e) =>
-                          setEditando({ ...editando, fechaClas: e.target.value })
+                          setEditando({
+                            ...editando,
+                            fechaClas: e.target.value,
+                          })
                         }
                         className={CAMPO}
                       />
                     </div>
                   </div>
 
-                  <label htmlFor={`e-nota-${f.id}`} className="mt-3 block text-sm">
+                  <label
+                    htmlFor={`e-nota-${f.id}`}
+                    className="mt-3 block text-sm"
+                  >
                     Nota
                   </label>
                   <input
                     id={`e-nota-${f.id}`}
                     maxLength={200}
                     value={editando.nota}
-                    onChange={(e) => setEditando({ ...editando, nota: e.target.value })}
+                    onChange={(e) =>
+                      setEditando({ ...editando, nota: e.target.value })
+                    }
                     className={CAMPO}
                   />
 
                   <p className="mt-3 text-sm">Conteo por precio</p>
                   <FilasPiezas
                     filas={editando.filas}
-                    onCambio={(filas) => setEditando({ ...editando, filas })}
+                    onCambio={(filas) => {
+                      setEditando({ ...editando, filas });
+                      setErrEdicion("");
+                    }}
                   />
+                  <ErrorCampo texto={errEdicion} />
                   <ResumenFilas filas={editando.filas} costo={f.costo} />
 
                   <div className="mt-3 flex gap-2">
-                    <button onClick={guardarEdicion} disabled={enviando} className={BOTON}>
+                    <button
+                      onClick={guardarEdicion}
+                      disabled={enviando}
+                      className={BOTON}
+                    >
                       {enviando ? "Guardando…" : "Guardar conteo"}
                     </button>
-                    <button onClick={() => setEditando(null)} className={BOTON_SUAVE}>
+                    <button
+                      onClick={() => setEditando(null)}
+                      className={BOTON_SUAVE}
+                    >
                       Cancelar
                     </button>
                   </div>
@@ -730,25 +862,39 @@ export default function Fardos() {
 
               {enAnulacion && (
                 <div className="mt-3 border-t border-arena pt-3">
-                  <label htmlFor={`a-motivo-${f.id}`} className="block text-sm">
+                  <p className="text-xs text-taupe">
+                    Anular un fardo lo quita de los gastos y de los reportes.
+                    Queda registrado quién lo anuló y por qué.
+                  </p>
+                  <label
+                    htmlFor={`a-motivo-${f.id}`}
+                    className="mt-3 block text-sm"
+                  >
                     Motivo de la anulación
                   </label>
                   <input
                     id={`a-motivo-${f.id}`}
                     maxLength={200}
                     value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
+                    onChange={(e) => {
+                      setMotivo(e.target.value);
+                      setErrMotivo("");
+                    }}
                     className={CAMPO}
                   />
-                  <div className="mt-3 flex gap-2">
+                  <ErrorCampo texto={errMotivo} />
+                  <div className="mt-1 flex gap-2">
                     <button
                       onClick={() => confirmarAnulacion(f)}
                       disabled={enviando}
                       className={BOTON}
                     >
-                      {enviando ? "Anulando…" : "Confirmar anulación"}
+                      {enviando ? "Anulando…" : "Anular fardo"}
                     </button>
-                    <button onClick={() => setAnulandoId(null)} className={BOTON_SUAVE}>
+                    <button
+                      onClick={() => setAnulandoId(null)}
+                      className={BOTON_SUAVE}
+                    >
                       Cancelar
                     </button>
                   </div>

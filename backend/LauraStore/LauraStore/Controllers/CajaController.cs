@@ -126,6 +126,65 @@ public class CajaController(CajaService cajaService, AppDbContext db) : Controll
         return await ArmarResumenAsync(caja, ct);
     }
 
+    [HttpGet("pendientes")]
+    public async Task<ActionResult<List<CajaHoyDto>>> Pendientes(CancellationToken ct)
+    {
+        var hoy = HoraHonduras.Hoy();
+
+        var cajas = await db.CierresCaja
+            .Where(c => c.Estado == EstadoCierre.Abierto && c.Fecha < hoy)
+            .OrderBy(c => c.Fecha)
+            .ToListAsync(ct);
+
+        var lista = new List<CajaHoyDto>();
+        foreach (var caja in cajas)
+            lista.Add(await ArmarResumenAsync(caja, ct));
+
+        return lista;
+    }
+
+    [HttpPost("cerrar-pendiente")]
+    [Authorize(Roles = "Administrador")]
+    public async Task<ActionResult<CajaHoyDto>> CerrarPendiente(
+        CerrarCajaPendienteRequest req, CancellationToken ct)
+    {
+        var contado = decimal.Round(req.EfectivoContado, 2);
+        if (contado < 0 || contado > 9_999_999m)
+            return BadRequest(new { error = "El efectivo contado no es válido." });
+
+        if (req.Fecha >= HoraHonduras.Hoy())
+            return BadRequest(new { error = "Para la caja de hoy usa el cierre normal." });
+
+        var caja = await db.CierresCaja.FirstOrDefaultAsync(c => c.Fecha == req.Fecha, ct);
+        if (caja is null)
+            return NotFound(new { error = "No existe caja para esa fecha." });
+        if (caja.Estado == EstadoCierre.Cerrado)
+            return Conflict(new { error = "Esa caja ya está cerrada." });
+
+        var resumen = await ArmarResumenAsync(caja, ct);
+        var ahora = DateTime.UtcNow;
+        var usuarioId = UsuarioActualId();
+
+        caja.EfectivoContado = contado;
+        caja.Estado = EstadoCierre.Cerrado;
+        caja.CerradoPorId = usuarioId;
+        caja.CerradoEn = ahora;
+
+        db.Auditoria.Add(new RegistroAuditoria
+        {
+            UsuarioId = usuarioId,
+            Accion = "CerrarCajaTardia",
+            Entidad = "CierreCaja",
+            EntidadId = caja.Id,
+            Fecha = ahora,
+            Detalle = $"Caja del {caja.Fecha:dd/MM/yyyy}; esperado L{resumen.EfectivoEsperado:N2}; " +
+                      $"contado L{contado:N2}; diferencia L{contado - resumen.EfectivoEsperado:N2}"
+        });
+
+        await db.SaveChangesAsync(ct);
+        return await ArmarResumenAsync(caja, ct);
+    }
+
     private int UsuarioActualId() =>
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 

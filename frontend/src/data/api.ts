@@ -415,3 +415,205 @@ export function subirFotoGasto(id: number, foto: File): Promise<{ fotoUrl: strin
     body: datos,
   })
 }
+
+export type CategoriaGasto =
+  | 'Fardo'
+  | 'Accesorios'
+  | 'Alquiler'
+  | 'Energia'
+  | 'Agua'
+  | 'Planilla'
+  | 'Insumos'
+  | 'Otros'
+
+export interface GastoApi {
+  id: number
+  fecha: string
+  categoria: CategoriaGasto
+  monto: number
+  descripcion: string | null
+  numeroFactura: string | null
+  rtn: string | null
+  fotoUrl: string | null
+  estado: 'Activo' | 'Anulado'
+  creadoPor: string
+  creadoEn: string
+  fardoId: number | null
+}
+
+export interface ListaGastos {
+  desde: string
+  hasta: string
+  totalActivo: number
+  gastos: GastoApi[]
+}
+
+export interface DatosNuevoGasto {
+  fecha: string
+  categoria: CategoriaGasto
+  monto: number
+  descripcion: string | null
+  numeroFactura: string | null
+  rtn: string | null
+}
+
+export function obtenerGastos(
+  desde?: string,
+  hasta?: string,
+  categoria?: CategoriaGasto,
+): Promise<ListaGastos> {
+  const q = new URLSearchParams()
+  if (desde) q.set('desde', desde)
+  if (hasta) q.set('hasta', hasta)
+  if (categoria) q.set('categoria', categoria)
+  const texto = q.toString()
+  return llamar<ListaGastos>(`/api/gastos${texto ? `?${texto}` : ''}`)
+}
+
+export function crearGasto(datos: DatosNuevoGasto): Promise<{ id: number }> {
+  return llamar<{ id: number }>('/api/gastos', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify(datos),
+  })
+}
+
+export type MetodoPagoReporte = 'Efectivo' | 'Pos' | 'Mixto'
+
+export interface CajaDia {
+  fecha: string
+  ventasEmitidas: number
+  montoApertura: number
+  efectivoCobrado: number
+  posCobrado: number
+  efectivoEsperado: number
+  efectivoContado: number | null
+  diferencia: number | null
+  estado: string
+  cerradoPor: string | null
+  cerradoEn: string | null
+}
+
+export interface HistorialCajas {
+  mes: string
+  totalDias: number
+  diasAbiertos: number
+  totalSobrante: number
+  totalFaltante: number
+  cajas: CajaDia[]
+}
+
+export interface VentaMesFila {
+  id: number
+  numeroTicket: string | null
+  fechaHora: string
+  cajero: string
+  metodoPago: MetodoPagoReporte
+  total: number
+  montoEfectivo: number
+  montoPos: number
+  estado: 'Emitida' | 'Anulada'
+}
+
+export interface VentasMes {
+  mes: string
+  cantidadEmitidas: number
+  cantidadAnuladas: number
+  totalVendido: number
+  totalEfectivo: number
+  totalPos: number
+  ventas: VentaMesFila[]
+}
+
+export interface DiaVentas {
+  fecha: string
+  efectivo: number
+  pos: number
+  total: number
+  cantidad: number
+}
+
+export interface ResumenVentas {
+  mes: string
+  cantidadVentas: number
+  cantidadAnuladas: number
+  totalVendido: number
+  totalEfectivo: number
+  totalPos: number
+  ticketPromedio: number
+  dias: DiaVentas[]
+}
+
+export interface GastoCategoriaFila {
+  categoria: CategoriaGasto
+  total: number
+  cantidad: number
+  porcentaje: number
+}
+
+export interface GastosCategoria {
+  mes: string
+  totalGeneral: number
+  categorias: GastoCategoriaFila[]
+}
+
+export interface VentaAnulada {
+  numeroTicket: string | null
+  fechaVenta: string
+  total: number
+  metodoPago: MetodoPagoReporte
+  anuladaPor: string
+  anuladaEn: string | null
+  motivo: string | null
+}
+
+export interface AccionAuditoria {
+  fecha: string
+  usuario: string
+  accion: string
+  entidad: string
+  detalle: string | null
+}
+
+export interface Anulaciones {
+  mes: string
+  ventasAnuladas: VentaAnulada[]
+  acciones: AccionAuditoria[]
+}
+
+const consultaMes = (mes: string) => `?mes=${encodeURIComponent(mes)}`
+
+export function obtenerHistorialCajas(mes: string): Promise<HistorialCajas> {
+  return llamar<HistorialCajas>(`/api/reportes/historial-cajas${consultaMes(mes)}`)
+}
+
+export function obtenerVentasMes(mes: string): Promise<VentasMes> {
+  return llamar<VentasMes>(`/api/reportes/ventas-mes${consultaMes(mes)}`)
+}
+
+export function obtenerResumenVentas(mes: string): Promise<ResumenVentas> {
+  return llamar<ResumenVentas>(`/api/reportes/resumen-ventas${consultaMes(mes)}`)
+}
+
+export function obtenerGastosCategoria(mes: string): Promise<GastosCategoria> {
+  return llamar<GastosCategoria>(`/api/reportes/gastos-categoria${consultaMes(mes)}`)
+}
+
+export function obtenerAnulaciones(mes: string): Promise<Anulaciones> {
+  return llamar<Anulaciones>(`/api/reportes/anulaciones${consultaMes(mes)}`)
+}
+
+export function obtenerCajasPendientes(): Promise<CajaResumen[]> {
+  return llamar<CajaResumen[]>('/api/caja/pendientes')
+}
+
+export function cerrarCajaPendiente(
+  fecha: string,
+  efectivoContado: number,
+): Promise<CajaResumen> {
+  return llamar<CajaResumen>('/api/caja/cerrar-pendiente', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ fecha, efectivoContado }),
+  })
+}

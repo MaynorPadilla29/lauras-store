@@ -28,3 +28,22 @@ export function fechaCorta(iso: string) {
   const [a, m, d] = iso.split('-')
   return `${d}/${m}/${a}`
 }
+
+export const MESES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+]
+
+export function mesActual() {
+  return hoyIso().slice(0, 7)
+}
+
+export function nombreMes(mes: string) {
+  const [anio, numero] = mes.split('-')
+  return `${MESES[Number(numero) - 1]} ${anio}`
+}
+
+export function textoDiferencia(dif: number | null) {
+  if (dif === null || dif === 0) return 'Caja cuadrada.'
+  return dif > 0 ? `Sobrante de ${lempiras(dif)}.` : `Faltante de ${lempiras(-dif)}.`
+}
