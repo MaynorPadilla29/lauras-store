@@ -108,3 +108,74 @@ export async function retirarPieza(id: number): Promise<void> {
     throw new Error('No se pudo retirar la pieza.')
   }
 }
+
+// ---------- POS ----------
+
+async function llamar<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+  const token = obtenerToken()
+
+  const cabeceras = new Headers(opciones.headers)
+  cabeceras.set('Authorization', `Bearer ${token}`)
+
+  const respuesta = await fetch(ruta, { ...opciones, headers: cabeceras })
+
+  if (respuesta.status === 401) sesionRechazada()
+  if (!respuesta.ok) {
+    const cuerpo = await respuesta.json().catch(() => null)
+    throw new Error(cuerpo?.error ?? 'No se pudo completar la operación.')
+  }
+  if (respuesta.status === 204) return undefined as T
+  return respuesta.json()
+}
+
+export type TipoArticulo = 'Pieza' | 'Accesorio'
+export type MetodoPago = 'Efectivo' | 'Pos' | 'Mixto'
+
+export interface PrecioRapido {
+  id: number
+  monto: number
+  activo: boolean
+}
+
+export interface LineaVentaEnvio {
+  tipo: TipoArticulo
+  cantidad: number
+  precioUnitario: number
+}
+
+export interface NuevaVenta {
+  lineas: LineaVentaEnvio[]
+  metodoPago: MetodoPago
+  montoPos: number
+  efectivoRecibido: number
+}
+
+export interface LineaVenta extends LineaVentaEnvio {
+  subtotal: number
+  esPrecioLibre: boolean
+}
+
+export interface VentaCreada {
+  id: number
+  numeroTicket: string
+  fechaHora: string
+  total: number
+  metodoPago: MetodoPago
+  montoEfectivo: number
+  montoPos: number
+  efectivoRecibido: number
+  cambio: number
+  lineas: LineaVenta[]
+}
+
+export function obtenerPreciosRapidos(): Promise<PrecioRapido[]> {
+  return llamar<PrecioRapido[]>('/api/precios-rapidos')
+}
+
+export function crearVenta(venta: NuevaVenta): Promise<VentaCreada> {
+  return llamar<VentaCreada>('/api/ventas', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(venta),
+  })
+}

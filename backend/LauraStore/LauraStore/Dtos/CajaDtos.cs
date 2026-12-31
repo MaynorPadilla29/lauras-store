@@ -5,5 +5,16 @@ public record CajaHoyDto(
     DateOnly Fecha,
     decimal MontoApertura,
     string Estado,
-    decimal TotalVendido
-);
+    int CantidadVentas,
+    int CantidadAnuladas,
+    decimal TotalVendido,
+    decimal TotalEfectivo,
+    decimal TotalPos,
+    decimal EfectivoEsperado,
+    decimal? EfectivoContado,
+    decimal? Diferencia,
+    DateTime? CerradoEn);
+
+public record AperturaRequest(decimal MontoApertura);
+public record CerrarCajaRequest(decimal EfectivoContado);
+public record ReabrirCajaRequest(string Motivo, DateOnly? Fecha);

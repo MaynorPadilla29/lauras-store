@@ -1,65 +1,128 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  obtenerPreciosRapidos,
+  crearVenta,
+  SesionVencidaError,
+} from "../data/api";
+import type { MetodoPago, TipoArticulo, VentaCreada } from "../data/api";
 
-const PRECIOS = [
-  10, 15, 25, 30, 35, 40, 50, 65, 80, 100, 120, 150, 180, 200, 250, 300, 350,
-  400, 450, 500, 550, 600, 650, 700, 750, 800, 850,
-];
 type Pago = "Efectivo" | "POS" | "Mixto";
 
+const PAGO_API: Record<Pago, MetodoPago> = {
+  Efectivo: "Efectivo",
+  POS: "Pos",
+  Mixto: "Mixto",
+};
+
+const PRECIO_MAXIMO = 50000;
+
 interface Linea {
+  tipo: TipoArticulo;
   monto: number;
   cantidad: number;
 }
+
+const redondear = (n: number) => Math.round(n * 100) / 100;
 
 const lempiras = (n: number) =>
   `L ${n.toLocaleString("es-HN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 export default function Pos() {
+  const navigate = useNavigate();
+
+  const [precios, setPrecios] = useState<number[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorPrecios, setErrorPrecios] = useState("");
+
+  const [tipo, setTipo] = useState<TipoArticulo>("Pieza");
   const [lineas, setLineas] = useState<Linea[]>([]);
   const [cantidadTxt, setCantidadTxt] = useState("1");
   const cantidad = Math.max(1, Math.floor(Number(cantidadTxt)) || 1);
   const [libre, setLibre] = useState("");
   const [pago, setPago] = useState<Pago>("Efectivo");
   const [recibido, setRecibido] = useState("");
-  const [aviso, setAviso] = useState("");
 
-  const total = lineas.reduce((suma, l) => suma + l.monto * l.cantidad, 0);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  const [ultimaVenta, setUltimaVenta] = useState<VentaCreada | null>(null);
+
+  useEffect(() => {
+    let activo = true;
+
+    obtenerPreciosRapidos()
+      .then((lista) => {
+        if (activo) setPrecios(lista.map((p) => p.monto));
+      })
+      .catch((e) => {
+        if (e instanceof SesionVencidaError) {
+          navigate("/acceso", { replace: true });
+        } else if (activo) {
+          setErrorPrecios(
+            "No se pudieron cargar los precios. Revisa que la API esté encendida.",
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [navigate]);
+
+  const total = redondear(
+    lineas.reduce((suma, l) => suma + l.monto * l.cantidad, 0),
+  );
   const efectivo = Number(recibido) || 0;
-  const vuelto = pago === "Efectivo" ? Math.max(0, efectivo - total) : 0;
+  const vuelto =
+    pago === "Efectivo" ? redondear(Math.max(0, efectivo - total)) : 0;
   const porPos =
     pago === "POS"
       ? total
       : pago === "Mixto"
-        ? Math.max(0, total - efectivo)
+        ? redondear(Math.max(0, total - efectivo))
         : 0;
-  const faltaEfectivo = pago === "Efectivo" && efectivo < total;
+
+  const mixtoInvalido = pago === "Mixto" && !(efectivo > 0 && efectivo < total);
+  const efectivoInsuficiente = pago === "Efectivo" && efectivo < total;
+  const noSePuedeCobrar =
+    total === 0 || enviando || efectivoInsuficiente || mixtoInvalido;
 
   function agregar(monto: number) {
-    setAviso("");
+    setError("");
+    setUltimaVenta(null);
     setLineas((actuales) => {
-      const existe = actuales.find((l) => l.monto === monto);
+      const existe = actuales.find((l) => l.tipo === tipo && l.monto === monto);
       if (existe) {
         return actuales.map((l) =>
-          l.monto === monto ? { ...l, cantidad: l.cantidad + cantidad } : l,
+          l.tipo === tipo && l.monto === monto
+            ? { ...l, cantidad: l.cantidad + cantidad }
+            : l,
         );
       }
-      return [...actuales, { monto, cantidad }];
+      return [...actuales, { tipo, monto, cantidad }];
     });
     setCantidadTxt("1");
   }
 
   function agregarLibre(e: FormEvent) {
     e.preventDefault();
-    const monto = Number(libre);
-    if (monto > 0) {
-      agregar(monto);
-      setLibre("");
+    const monto = redondear(Number(libre));
+    if (!(monto > 0) || monto > PRECIO_MAXIMO) {
+      setError(
+        `El monto debe ser mayor que 0 y no pasar de ${lempiras(PRECIO_MAXIMO)}.`,
+      );
+      return;
     }
+    agregar(monto);
+    setLibre("");
   }
 
-  function quitar(monto: number) {
-    setLineas(lineas.filter((l) => l.monto !== monto));
+  function quitar(t: TipoArticulo, monto: number) {
+    setLineas(lineas.filter((l) => !(l.tipo === t && l.monto === monto)));
   }
 
   function limpiar() {
@@ -67,11 +130,36 @@ export default function Pos() {
     setRecibido("");
     setPago("Efectivo");
     setCantidadTxt("1");
+    setError("");
   }
 
-  function cobrar() {
-    setAviso(`Venta registrada por ${lempiras(total)} (${pago}).`);
-    limpiar();
+  async function cobrar() {
+    setError("");
+    setEnviando(true);
+    try {
+      const venta = await crearVenta({
+        lineas: lineas.map((l) => ({
+          tipo: l.tipo,
+          cantidad: l.cantidad,
+          precioUnitario: l.monto,
+        })),
+        metodoPago: PAGO_API[pago],
+        montoPos: pago === "Mixto" ? porPos : 0,
+        efectivoRecibido: pago === "POS" ? 0 : efectivo,
+      });
+      setUltimaVenta(venta);
+      limpiar();
+    } catch (e) {
+      if (e instanceof SesionVencidaError) {
+        navigate("/acceso", { replace: true });
+        return;
+      }
+      setError(
+        e instanceof Error ? e.message : "No se pudo registrar la venta.",
+      );
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -80,6 +168,24 @@ export default function Pos() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="space-y-4">
+          <section className="rounded-2xl border border-arena bg-white/60 p-4">
+            <p className="mb-3 text-sm">Tipo de artículo</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(["Pieza", "Accesorio"] as TipoArticulo[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTipo(t)}
+                  className={`rounded-lg py-3 text-sm ${
+                    tipo === t ? "bg-negro-calido text-marfil" : "bg-arena"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <section className="flex items-center justify-between rounded-2xl border border-arena bg-white/60 p-4">
             <label htmlFor="cantidad" className="text-sm">
               Cantidad por toque
@@ -118,9 +224,15 @@ export default function Pos() {
           </section>
 
           <section className="rounded-2xl border border-arena bg-white/60 p-4">
-            <p className="mb-3 text-sm">Precios fijos por pieza (L)</p>
+            <p className="mb-3 text-sm">Precios fijos (L)</p>
+            {cargando && (
+              <p className="text-sm text-taupe">Cargando precios…</p>
+            )}
+            {errorPrecios && (
+              <p className="text-sm text-red-700">{errorPrecios}</p>
+            )}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
-              {PRECIOS.map((p) => (
+              {precios.map((p) => (
                 <button
                   key={p}
                   onClick={() => agregar(p)}
@@ -168,14 +280,17 @@ export default function Pos() {
 
           <ul className="min-h-24 space-y-1 text-sm">
             {lineas.map((l) => (
-              <li key={l.monto} className="flex items-center justify-between">
+              <li
+                key={`${l.tipo}-${l.monto}`}
+                className="flex items-center justify-between"
+              >
                 <span>
-                  {l.cantidad} × Pieza {lempiras(l.monto)}
+                  {l.cantidad} × {l.tipo} {lempiras(l.monto)}
                 </span>
                 <span className="flex items-center gap-2">
-                  {lempiras(l.monto * l.cantidad)}
+                  {lempiras(redondear(l.monto * l.cantidad))}
                   <button
-                    onClick={() => quitar(l.monto)}
+                    onClick={() => quitar(l.tipo, l.monto)}
                     aria-label="Quitar"
                     className="text-taupe"
                   >
@@ -238,17 +353,37 @@ export default function Pos() {
                 <strong>{lempiras(porPos)}</strong>
               </p>
             )}
+            {mixtoInvalido && total > 0 && (
+              <p className="text-xs text-taupe">
+                En pago mixto, el efectivo debe ser mayor que 0 y menor que el
+                total.
+              </p>
+            )}
           </div>
 
           <button
             onClick={cobrar}
-            disabled={total === 0 || faltaEfectivo}
+            disabled={noSePuedeCobrar}
             className="w-full rounded-xl bg-negro-calido py-4 font-semibold text-marfil transition hover:bg-dorado disabled:opacity-40"
           >
-            Cobrar e imprimir ticket
+            {enviando ? "Registrando…" : "Cobrar e imprimir ticket"}
           </button>
 
-          {aviso && <p className="text-center text-xs text-taupe">{aviso}</p>}
+          {error && (
+            <p role="alert" className="text-center text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {ultimaVenta && (
+            <p className="text-center text-sm">
+              Ultima venta registrada: <strong>{ultimaVenta.numeroTicket}</strong> por{" "}
+              {lempiras(ultimaVenta.total)}
+              {ultimaVenta.cambio > 0 &&
+                ` · Vuelto ${lempiras(ultimaVenta.cambio)}`}
+            </p>
+          )}
+
           <p className="text-center text-[11px] text-taupe">
             Ticket interno · Documento sin validez fiscal
           </p>
