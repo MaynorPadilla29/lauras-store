@@ -5,6 +5,7 @@ import Panel from "./pages/Panel";
 import Pos from "./pages/Pos";
 import LayoutSistema from "./components/LayoutSistema";
 import RutaProtegida from "./components/RutaProtegida";
+import VentasHoy from "./pages/VentasHoy";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route element={<LayoutSistema />}>
           <Route path="/pos" element={<Pos />} />
           <Route path="/panel" element={<Panel />} />
+          <Route path="/ventas" element={<VentasHoy />} />
         </Route>
       </Route>
     </Routes>

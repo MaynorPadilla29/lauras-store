@@ -179,3 +179,22 @@ export function crearVenta(venta: NuevaVenta): Promise<VentaCreada> {
     body: JSON.stringify(venta),
   })
 }
+
+export type EstadoVenta = 'Emitida' | 'Anulada'
+
+export interface VentaDelDia extends VentaCreada {
+  estado: EstadoVenta
+  motivoAnulacion: string | null
+}
+
+export function obtenerVentasHoy(): Promise<VentaDelDia[]> {
+  return llamar<VentaDelDia[]>('/api/ventas/hoy')
+}
+
+export function anularVenta(id: number, motivo: string): Promise<void> {
+  return llamar<void>(`/api/ventas/${id}/anular`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motivo }),
+  })
+}

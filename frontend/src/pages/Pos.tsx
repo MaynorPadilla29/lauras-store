@@ -7,6 +7,8 @@ import {
   SesionVencidaError,
 } from "../data/api";
 import type { MetodoPago, TipoArticulo, VentaCreada } from "../data/api";
+import Ticket from "../components/Ticket";
+import { lempiras } from "../data/formato";
 
 type Pago = "Efectivo" | "POS" | "Mixto";
 
@@ -26,9 +28,6 @@ interface Linea {
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
 
-const lempiras = (n: number) =>
-  `L ${n.toLocaleString("es-HN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-
 export default function Pos() {
   const navigate = useNavigate();
 
@@ -47,6 +46,7 @@ export default function Pos() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [ultimaVenta, setUltimaVenta] = useState<VentaCreada | null>(null);
+  const [ticketAbierto, setTicketAbierto] = useState(false);
 
   useEffect(() => {
     let activo = true;
@@ -148,6 +148,7 @@ export default function Pos() {
         efectivoRecibido: pago === "POS" ? 0 : efectivo,
       });
       setUltimaVenta(venta);
+      setTicketAbierto(true);
       limpiar();
     } catch (e) {
       if (e instanceof SesionVencidaError) {
@@ -377,18 +378,29 @@ export default function Pos() {
 
           {ultimaVenta && (
             <p className="text-center text-sm">
-              Ultima venta registrada: <strong>{ultimaVenta.numeroTicket}</strong> por{" "}
+              Ultima venta registrada:{" "}
+              <strong>{ultimaVenta.numeroTicket}</strong> por{" "}
               {lempiras(ultimaVenta.total)}
               {ultimaVenta.cambio > 0 &&
                 ` · Vuelto ${lempiras(ultimaVenta.cambio)}`}
             </p>
           )}
-
+          {ultimaVenta && (
+            <button
+              onClick={() => setTicketAbierto(true)}
+              className="w-full text-center text-xs text-taupe underline"
+            >
+              Ver o reimprimir ticket
+            </button>
+          )}
           <p className="text-center text-[11px] text-taupe">
             Ticket interno · Documento sin validez fiscal
           </p>
         </aside>
       </div>
+      {ultimaVenta && ticketAbierto && (
+        <Ticket venta={ultimaVenta} onCerrar={() => setTicketAbierto(false)} />
+      )}
     </>
   );
 }

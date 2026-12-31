@@ -141,6 +141,7 @@ public class VentasController(AppDbContext db, CajaService cajaService) : Contro
             .OrderByDescending(v => v.Id)
             .Select(v => new VentaResumenDto(
                 v.Id, v.NumeroTicket, v.FechaHora, v.Total, v.MetodoPago,
+                v.MontoEfectivo, v.MontoPos, v.EfectivoRecibido, v.Cambio,
                 v.Estado, v.MotivoAnulacion,
                 v.Detalles.Select(d => new LineaVentaDto(
                     d.TipoArticulo, d.Cantidad, d.PrecioUnitario,

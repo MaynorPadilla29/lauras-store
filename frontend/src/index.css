@@ -19,3 +19,45 @@ body {
   color: var(--color-negro-calido);
   font-family: var(--font-texto);
 }
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  .ticket-modal,
+  .ticket-contenedor {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    background: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+  }
+
+  .ticket-acciones {
+    display: none !important;
+  }
+
+  #ticket-impresion {
+    width: 80mm;
+    margin: 0 !important;
+    padding: 4mm;
+    background: white;
+    color: black;
+  }
+}

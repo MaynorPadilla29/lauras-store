@@ -40,6 +40,10 @@ public record VentaResumenDto(
     DateTime FechaHora,
     decimal Total,
     MetodoPago MetodoPago,
+    decimal MontoEfectivo,
+    decimal MontoPos,
+    decimal EfectivoRecibido,
+    decimal Cambio,
     EstadoVenta Estado,
     string? MotivoAnulacion,
     List<LineaVentaDto> Lineas);
