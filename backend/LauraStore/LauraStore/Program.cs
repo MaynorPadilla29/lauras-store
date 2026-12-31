@@ -24,6 +24,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<CajaService>();
 builder.Services.AddScoped<IFotoStorage, LocalFotoStorage>();
 
 builder.Services
