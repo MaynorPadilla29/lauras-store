@@ -198,3 +198,52 @@ export function anularVenta(id: number, motivo: string): Promise<void> {
     body: JSON.stringify({ motivo }),
   })
 }
+
+
+// ---------- Caja ----------
+
+export interface CajaResumen {
+  id: number
+  fecha: string
+  montoApertura: number
+  estado: 'Abierto' | 'Cerrado'
+  cantidadVentas: number
+  cantidadAnuladas: number
+  totalVendido: number
+  totalEfectivo: number
+  totalPos: number
+  efectivoEsperado: number
+  efectivoContado: number | null
+  diferencia: number | null
+  cerradoEn: string | null
+}
+
+const JSON_CABECERA = { 'Content-Type': 'application/json' }
+
+export function obtenerCajaHoy(): Promise<CajaResumen> {
+  return llamar<CajaResumen>('/api/caja/hoy')
+}
+
+export function cambiarApertura(montoApertura: number): Promise<CajaResumen> {
+  return llamar<CajaResumen>('/api/caja/apertura', {
+    method: 'PUT',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ montoApertura }),
+  })
+}
+
+export function cerrarCaja(efectivoContado: number): Promise<CajaResumen> {
+  return llamar<CajaResumen>('/api/caja/cerrar', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ efectivoContado }),
+  })
+}
+
+export function reabrirCaja(motivo: string): Promise<CajaResumen> {
+  return llamar<CajaResumen>('/api/caja/reabrir', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ motivo }),
+  })
+}

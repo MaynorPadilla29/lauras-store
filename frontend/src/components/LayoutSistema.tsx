@@ -7,6 +7,7 @@ import { cerrarSesion } from "../data/sesion";
 const MENU = [
   { texto: "Punto de venta", ruta: "/pos" },
   { texto: "Ventas de hoy", ruta: "/ventas" },
+  { texto: "Caja", ruta: "/caja" },
   { texto: "Publicador web", ruta: "/panel" },
 ];
 
