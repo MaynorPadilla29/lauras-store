@@ -3,10 +3,13 @@ import Vitrina from "./pages/Vitrina";
 import Acceso from "./pages/Acceso";
 import Panel from "./pages/Panel";
 import Pos from "./pages/Pos";
-import LayoutSistema from "./components/LayoutSistema";
-import RutaProtegida from "./components/RutaProtegida";
 import VentasHoy from "./pages/VentasHoy";
 import Caja from "./pages/Caja";
+import Usuarios from "./pages/Usuarios";
+import MiCuenta from "./pages/MiCuenta";
+import LayoutSistema from "./components/LayoutSistema";
+import RutaProtegida from "./components/RutaProtegida";
+import { ROLES_ADMIN, ROLES_CAJA, ROLES_PUBLICADOR } from "./data/roles";
 
 function App() {
   return (
@@ -16,10 +19,21 @@ function App() {
 
       <Route element={<RutaProtegida />}>
         <Route element={<LayoutSistema />}>
-          <Route path="/pos" element={<Pos />} />
-          <Route path="/panel" element={<Panel />} />
-          <Route path="/ventas" element={<VentasHoy />} />
-          <Route path="/caja" element={<Caja />} />
+          <Route path="/cuenta" element={<MiCuenta />} />
+
+          <Route element={<RutaProtegida roles={ROLES_CAJA} />}>
+            <Route path="/pos" element={<Pos />} />
+            <Route path="/ventas" element={<VentasHoy />} />
+            <Route path="/caja" element={<Caja />} />
+          </Route>
+
+          <Route element={<RutaProtegida roles={ROLES_PUBLICADOR} />}>
+            <Route path="/panel" element={<Panel />} />
+          </Route>
+
+          <Route element={<RutaProtegida roles={ROLES_ADMIN} />}>
+            <Route path="/usuarios" element={<Usuarios />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

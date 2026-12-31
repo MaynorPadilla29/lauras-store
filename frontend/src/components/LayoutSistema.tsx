@@ -1,25 +1,32 @@
 import { useState } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
+import { LogOut, Store, UserRound } from "lucide-react";
 import logo from "../assets/logo-isotipo.png";
 import { NEGOCIO } from "../data/negocio";
-import { cerrarSesion } from "../data/sesion";
-
-const MENU = [
-  { texto: "Punto de venta", ruta: "/pos" },
-  { texto: "Ventas de hoy", ruta: "/ventas" },
-  { texto: "Caja", ruta: "/caja" },
-  { texto: "Publicador web", ruta: "/panel" },
-];
+import { cerrarSesion, obtenerSesion } from "../data/sesion";
+import { MENU } from "../data/roles";
 
 export default function LayoutSistema() {
   const [abierto, setAbierto] = useState(false);
+  const sesion = obtenerSesion();
+  const menu = MENU.filter((m) =>
+    sesion?.roles.some((r) => m.roles.includes(r)),
+  );
 
-  const estiloEnlace = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-xl px-4 py-3 text-sm transition ${
+  const grupos = menu.reduce<Record<string, typeof menu>>((acc, m) => {
+    (acc[m.grupo] ??= []).push(m);
+    return acc;
+  }, {});
+
+    const estiloEnlace = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-xl border px-4 py-3 text-sm transition ${
       isActive
-        ? "bg-dorado text-negro-calido font-semibold"
-        : "text-marfil/80 hover:bg-marfil/10"
+        ? "border-dorado bg-dorado text-negro-calido font-semibold shadow-lg shadow-dorado/20"
+        : "border-transparent text-marfil/80 hover:border-marfil/15 hover:bg-marfil/10"
     }`;
+
+  const enlaceSecundario =
+    "flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-marfil/75 transition hover:bg-marfil/10 hover:text-marfil";
 
   return (
     <div className="min-h-screen bg-marfil md:flex">
@@ -38,7 +45,7 @@ export default function LayoutSistema() {
       </header>
 
       <aside
-        className={`${abierto ? "block" : "hidden"} bg-negro-calido p-4 text-marfil md:sticky md:top-0 md:block md:h-screen md:w-64 md:shrink-0`}
+        className={`${abierto ? "block" : "hidden"} bg-negro-calido p-4 text-marfil md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col`}
       >
         <div className="hidden items-center gap-3 px-2 pb-6 pt-2 md:flex">
           <img src={logo} alt="" className="h-11 w-11 object-contain" />
@@ -50,31 +57,59 @@ export default function LayoutSistema() {
           </div>
         </div>
 
-        <nav className="space-y-1">
-          {MENU.map((m) => (
-            <NavLink
-              key={m.ruta}
-              to={m.ruta}
-              onClick={() => setAbierto(false)}
-              className={estiloEnlace}
-            >
-              {m.texto}
-            </NavLink>
+        <nav className="space-y-5">
+          {Object.entries(grupos).map(([grupo, items]) => (
+            <div key={grupo}>
+              <p className="mb-1 px-4 text-[10px] font-semibold uppercase tracking-widest text-marfil/50">
+                {grupo}
+              </p>
+              <div className="space-y-1">
+                {items.map((m) => (
+                  <NavLink
+                    key={m.ruta}
+                    to={m.ruta}
+                    onClick={() => setAbierto(false)}
+                    className={estiloEnlace}
+                  >
+                    <m.icono size={18} strokeWidth={1.75} />
+                    {m.texto}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
-        <div className="mt-6 border-t border-marfil/15 pt-4 md:absolute md:bottom-4 md:left-4 md:right-4">
+        <div className="-mx-4 -mb-4 mt-6 bg-gradient-to-t from-dorado/10 to-transparent px-4 pb-4 pt-4 md:mt-auto">
+          <div className="mb-3 h-px bg-gradient-to-r from-transparent via-dorado/60 to-transparent" />
+
+          {sesion && (
+            <div className="mb-2 px-4">
+              <p className="text-sm font-semibold text-marfil">{sesion.nombre}</p>
+              <p className="text-[11px] uppercase tracking-wider text-dorado">
+                {sesion.roles.join(" · ")}
+              </p>
+            </div>
+          )}
+
           <Link
-            to="/"
-            className="block px-4 py-2 text-xs text-marfil/60 hover:text-marfil"
+            to="/cuenta"
+            onClick={() => setAbierto(false)}
+            className={enlaceSecundario}
           >
+            <UserRound size={16} strokeWidth={1.75} />
+            Mi cuenta
+          </Link>
+          <Link to="/" className={enlaceSecundario}>
+            <Store size={16} strokeWidth={1.75} />
             Ver vitrina pública
           </Link>
           <Link
             to="/acceso"
             onClick={cerrarSesion}
-            className="block px-4 py-2 text-xs text-marfil/60 hover:text-marfil"
+            className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-dorado transition hover:bg-marfil/10"
           >
+            <LogOut size={16} strokeWidth={1.75} />
             Cerrar sesión
           </Link>
         </div>

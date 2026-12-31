@@ -5,6 +5,7 @@ import logo from "../assets/logo-isotipo.png";
 import { NEGOCIO } from "../data/negocio";
 import { guardarSesion } from "../data/sesion";
 import type { Sesion } from "../data/sesion";
+import { rutaInicial } from "../data/roles";
 
 export default function Acceso() {
   const [usuario, setUsuario] = useState("");
@@ -39,7 +40,7 @@ export default function Acceso() {
 
       const sesion: Sesion = await respuesta.json();
       guardarSesion(sesion);
-      navigate("/panel");
+      navigate(rutaInicial(sesion.roles));
     } catch {
       setMensaje("No hay conexión con el servidor.");
     } finally {

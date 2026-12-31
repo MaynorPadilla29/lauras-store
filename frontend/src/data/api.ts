@@ -247,3 +247,60 @@ export function reabrirCaja(motivo: string): Promise<CajaResumen> {
     body: JSON.stringify({ motivo }),
   })
 }
+
+export interface UsuarioAdmin {
+  id: number
+  nombre: string
+  nombreUsuario: string
+  activo: boolean
+  ultimoAcceso: string | null
+  creadoEn: string
+  roles: string[]
+}
+
+export function obtenerUsuarios(): Promise<UsuarioAdmin[]> {
+  return llamar<UsuarioAdmin[]>('/api/usuarios')
+}
+
+export function crearUsuario(datos: {
+  nombre: string
+  nombreUsuario: string
+  password: string
+  roles: string[]
+}): Promise<UsuarioAdmin> {
+  return llamar<UsuarioAdmin>('/api/usuarios', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify(datos),
+  })
+}
+
+export function actualizarUsuario(
+  id: number,
+  datos: { nombre: string; activo: boolean; roles: string[] },
+): Promise<UsuarioAdmin> {
+  return llamar<UsuarioAdmin>(`/api/usuarios/${id}`, {
+    method: 'PUT',
+    headers: JSON_CABECERA,
+    body: JSON.stringify(datos),
+  })
+}
+
+export function restablecerPassword(id: number, nuevaPassword: string): Promise<void> {
+  return llamar<void>(`/api/usuarios/${id}/password`, {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ nuevaPassword }),
+  })
+}
+
+export function cambiarMiPassword(
+  passwordActual: string,
+  nuevaPassword: string,
+): Promise<void> {
+  return llamar<void>('/api/auth/cambiar-password', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ passwordActual, nuevaPassword }),
+  })
+}
