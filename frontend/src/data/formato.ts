@@ -19,3 +19,12 @@ export function fechaHoraLocal(iso: string) {
     timeZone: 'America/Tegucigalpa',
   })
 }
+
+export function hoyIso() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Tegucigalpa' })
+}
+
+export function fechaCorta(iso: string) {
+  const [a, m, d] = iso.split('-')
+  return `${d}/${m}/${a}`
+}

@@ -7,6 +7,7 @@ import VentasHoy from "./pages/VentasHoy";
 import Caja from "./pages/Caja";
 import Usuarios from "./pages/Usuarios";
 import MiCuenta from "./pages/MiCuenta";
+import Fardos from "./pages/Fardos";
 import LayoutSistema from "./components/LayoutSistema";
 import RutaProtegida from "./components/RutaProtegida";
 import { ROLES_ADMIN, ROLES_CAJA, ROLES_PUBLICADOR } from "./data/roles";
@@ -33,6 +34,7 @@ function App() {
 
           <Route element={<RutaProtegida roles={ROLES_ADMIN} />}>
             <Route path="/usuarios" element={<Usuarios />} />
+            <Route path="/fardos" element={<Fardos />} />
           </Route>
         </Route>
       </Route>

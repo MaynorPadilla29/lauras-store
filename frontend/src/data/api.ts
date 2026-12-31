@@ -304,3 +304,114 @@ export function cambiarMiPassword(
     body: JSON.stringify({ passwordActual, nuevaPassword }),
   })
 }
+
+export type TipoFardo =
+  | 'RopaHombre'
+  | 'RopaMujer'
+  | 'RopaMixta'
+  | 'RopaInfantil'
+  | 'Calcetines'
+  | 'Calzado'
+  | 'Hogar'
+  | 'Gorras'
+
+export interface FardoPiezaApi {
+  precio: number
+  cantidad: number
+  subtotal: number
+}
+
+export interface FardoApi {
+  id: number
+  gastoId: number
+  fecha: string
+  tipo: TipoFardo
+  costo: number
+  piezasMerma: number
+  totalPiezas: number
+  valorProyectado: number
+  utilidadProyectada: number
+  nota: string | null
+  fechaClasificacion: string | null
+  estadoGasto: 'Activo' | 'Anulado'
+  numeroFactura: string | null
+  rtn: string | null
+  fotoUrl: string | null
+  piezas: FardoPiezaApi[]
+}
+
+export interface ListaFardos {
+  desde: string
+  hasta: string
+  totalCosto: number
+  totalValorProyectado: number
+  fardos: FardoApi[]
+}
+
+export interface PiezaDatos {
+  precio: number
+  cantidad: number
+}
+
+export interface DatosNuevoFardo {
+  fecha: string
+  tipo: TipoFardo
+  costoTotal: number
+  piezasMerma: number
+  fechaClasificacion: string | null
+  nota: string | null
+  numeroFactura: string | null
+  rtn: string | null
+  piezas: PiezaDatos[]
+}
+
+export interface DatosEdicionFardo {
+  tipo: TipoFardo
+  piezasMerma: number
+  fechaClasificacion: string | null
+  nota: string | null
+  piezas: PiezaDatos[]
+}
+
+export function obtenerFardos(desde?: string, hasta?: string): Promise<ListaFardos> {
+  const q = new URLSearchParams()
+  if (desde) q.set('desde', desde)
+  if (hasta) q.set('hasta', hasta)
+  const texto = q.toString()
+  return llamar<ListaFardos>(`/api/fardos${texto ? `?${texto}` : ''}`)
+}
+
+export function crearFardo(
+  datos: DatosNuevoFardo,
+): Promise<{ id: number; gastoId: number }> {
+  return llamar<{ id: number; gastoId: number }>('/api/fardos', {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify(datos),
+  })
+}
+
+export function editarFardo(id: number, datos: DatosEdicionFardo): Promise<FardoApi> {
+  return llamar<FardoApi>(`/api/fardos/${id}`, {
+    method: 'PUT',
+    headers: JSON_CABECERA,
+    body: JSON.stringify(datos),
+  })
+}
+
+export function anularGasto(id: number, motivo: string): Promise<void> {
+  return llamar<void>(`/api/gastos/${id}/anular`, {
+    method: 'POST',
+    headers: JSON_CABECERA,
+    body: JSON.stringify({ motivo }),
+  })
+}
+
+export function subirFotoGasto(id: number, foto: File): Promise<{ fotoUrl: string }> {
+  const datos = new FormData()
+  datos.append('Foto', foto)
+  return llamar<{ fotoUrl: string }>(`/api/gastos/${id}/foto`, {
+    method: 'PUT',
+    body: datos,
+  })
+}
