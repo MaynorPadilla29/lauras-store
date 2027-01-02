@@ -6,12 +6,9 @@ import { NEGOCIO } from "../data/negocio";
 import { cerrarSesion, obtenerSesion } from "../data/sesion";
 import { MENU } from "../data/roles";
 
-import { useNotificaciones } from "../data/notificaciones";
-
 export default function LayoutSistema() {
   const [abierto, setAbierto] = useState(false);
   const sesion = obtenerSesion();
-  const n = useNotificaciones();
   const menu = MENU.filter((m) =>
     sesion?.roles.some((r) => m.roles.includes(r)),
   );
@@ -133,26 +130,6 @@ export default function LayoutSistema() {
           <Outlet />
         </div>
       </main>
-            <div className="fixed bottom-3 right-3 z-40 flex gap-1 text-xs">
-        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.exito("Venta registrada", "Ticket TP-2612-00005")}>Éxito</button>
-        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.error("No se pudo cerrar la caja", "El efectivo contado no es válido.")}>Error</button>
-        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.aviso("Hay cajas sin cerrar")}>Aviso</button>
-        <button className="rounded bg-dorado px-2 py-1" onClick={() => n.info("Sesión iniciada")}>Info</button>
-        <button
-          className="rounded bg-dorado px-2 py-1"
-          onClick={async () => {
-            const ok = await n.confirmar({
-              titulo: "¿Cerrar la caja de hoy?",
-              mensaje: "Ya no se podrán registrar ventas.",
-              textoConfirmar: "Sí, cerrar caja",
-              tono: "peligro",
-            });
-            n.info(ok ? "Confirmado" : "Cancelado");
-          }}
-        >
-          Confirmar
-        </button>
-      </div>
     </div>
   );
 }
